@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v8)</title>
+<title>Panel Admin Ujian (v9)</title>
 <script defer src="https://cloudflare.com"></script>
 <script defer src="https://cloudflare.com"></script>
 <script defer src="https://cloudflare.com"></script>
@@ -33,7 +33,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v8)</h1>
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v9)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
@@ -81,13 +81,10 @@ const NL=String.fromCharCode(10);
 let stData=[],qList=[];
 
 async function sb(p,o){
-  o=o||{};const c=new AbortController();const tm=setTimeout(function(){c.abort();},5000);
-  try{
-    const r=await fetch(API+p,{method:o.m||'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:o.b?JSON.stringify(o.b):undefined,signal:c.signal});
-    clearTimeout(tm);
-    if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
-    const t=await r.text();return t?JSON.parse(t):null;
-  }catch(e){clearTimeout(tm);if(e.name==='AbortError')throw new Error('Timeout 5 detik: Server Supabase tidak merespons (cek koneksi internet atau firewall/antivirus).');throw e;}
+  o=o||{};
+  const r=await fetch(API+p,{method:o.m||'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:o.b?JSON.stringify(o.b):undefined});
+  if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
+  const t=await r.text();return t?JSON.parse(t):null;
 }
 
 async function muatSemua(){
@@ -95,8 +92,7 @@ async function muatSemua(){
   el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
   try{
     const s=await sb('/exam_settings?id=eq.1&select=*');
-    if(!s||!s.length)throw new Error('Data exam_settings id=1 tidak ditemukan.');
-    const d=s.at(0);
+    const d=s[0];
     el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';
     document.getElementById('set-title').value=d.title;
     document.getElementById('set-token').value=d.token;
@@ -126,13 +122,13 @@ async function readPdf(f){
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cloudflare.com';
   const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let txt='';
   for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();let ly=null;
-    for(const it of c.items){const cy=it.transform.at(5);if(ly!==null&&Math.abs(ly-cy)>5)txt+=NL;txt+=it.str+' ';ly=cy;}txt+=NL;}
+    for(const it of c.items){const cy=it.transform[5];if(ly!==null&&Math.abs(ly-cy)>5)txt+=NL;txt+=it.str+' ';ly=cy;}txt+=NL;}
   return txt;
 }
 async function readXlsx(f){
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const km={};
-  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});const km={};
+  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r[0]).trim()),ans=String(r[1]||'').trim().toUpperCase(),pt=r[2]!==undefined&&!isNaN(parseFloat(r[2]))?parseFloat(r[2]):null;
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
@@ -142,4 +138,12 @@ function parseQ(raw){
   const qr=new RegExp('^(\\d+)[\\.\\)]\\s*(.+)'),or=new RegExp('^([A-Da-d])[\\.\\)]\\s*(.+)');
   for(const ln of lines){
     const qm=ln.match(qr),om=ln.match(or);
-    if(qm&&!opt){if(cur)qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
+    if(qm&&!opt){if(cur)qs.push(cur);cur={n:parseInt(qm[1]),q:qm[2].trim(),a:'',b:'',c:'',d:''};opt=null;}
+    else if(om&&cur){opt=om[1].toLowerCase();cur[opt]=om[2].trim();}
+    else if(qm&&cur&&cur.d!==''){qs.push(cur);cur={n:parseInt(qm[1]),q:qm[2].trim(),a:'',b:'',c:'',d:''};opt=null;}
+    else if(cur){if(opt)cur[opt]+=' '+ln;else cur.q+=' '+ln;}
+  }
+  if(cur)qs.push(cur);return qs;
+}
+async function processFiles(){
+  const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
