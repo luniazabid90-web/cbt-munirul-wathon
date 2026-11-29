@@ -3,10 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v10)</title>
-<script defer src="https://cloudflare.com"></script>
-<script defer src="https://cloudflare.com"></script>
-<script defer src="https://cloudflare.com"></script>
+<title>Panel Admin Ujian (v11)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -33,7 +30,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v10)</h1>
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v11)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
@@ -74,7 +71,12 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <tbody id="st-table"></tbody></table>
 </div></div>
 <script>
-const API='https://supabase.co';
+const CDN='https://'+'://cloudflare.com'+'/ajax/libs/';
+['mammoth/1.6.0/mammoth.browser.min.js','xlsx/0.18.5/xlsx.full.min.js','pdf.js/3.11.174/pdf.min.js'].forEach(function(p){
+  const s=document.createElement('script');s.src=CDN+p;document.head.appendChild(s);
+});
+
+const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const NL=String.fromCharCode(10);
 let stData=[],qList=[];
@@ -98,7 +100,7 @@ async function muatSemua(){
   el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
   try{
     const s=await sb('/exam_settings?id=eq.1&select=*');
-    const d=s[0];
+    const d=s.at(0);
     el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';
     document.getElementById('set-title').value=d.title;
     document.getElementById('set-token').value=d.token;
@@ -125,16 +127,16 @@ async function saveSettings(){
 
 async function readDocx(f){return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
 async function readPdf(f){
-  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cloudflare.com';
+  pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdf.js/3.11.174/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let txt='';
   for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();let ly=null;
-    for(const it of c.items){const cy=it.transform[5];if(ly!==null&&Math.abs(ly-cy)>5)txt+=NL;txt+=it.str+' ';ly=cy;}txt+=NL;}
+    for(const it of c.items){const cy=it.transform.at(5);if(ly!==null&&Math.abs(ly-cy)>5)txt+=NL;txt+=it.str+' ';ly=cy;}txt+=NL;}
   return txt;
 }
 async function readXlsx(f){
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});const km={};
-  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r[0]).trim()),ans=String(r[1]||'').trim().toUpperCase(),pt=r[2]!==undefined&&!isNaN(parseFloat(r[2]))?parseFloat(r[2]):null;
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const km={};
+  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
@@ -144,9 +146,9 @@ function parseQ(raw){
   const qr=new RegExp('^(\\d+)[\\.\\)]\\s*(.+)'),or=new RegExp('^([A-Da-d])[\\.\\)]\\s*(.+)');
   for(const ln of lines){
     const qm=ln.match(qr),om=ln.match(or);
-    if(qm&&!opt){if(cur)qs.push(cur);cur={n:parseInt(qm[1]),q:qm[2].trim(),a:'',b:'',c:'',d:''};opt=null;}
-    else if(om&&cur){opt=om[1].toLowerCase();cur[opt]=om[2].trim();}
-    else if(qm&&cur&&cur.d!==''){qs.push(cur);cur={n:parseInt(qm[1]),q:qm[2].trim(),a:'',b:'',c:'',d:''};opt=null;}
+    if(qm&&!opt){if(cur)qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
+    else if(om&&cur){opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();}
+    else if(qm&&cur&&cur.d!==''){qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
     else if(cur){if(opt)cur[opt]+=' '+ln;else cur.q+=' '+ln;}
   }
   if(cur)qs.push(cur);return qs;
@@ -154,7 +156,7 @@ function parseQ(raw){
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
-  const sf=fi.files[0],kf=ki.files[0],fn=sf.name.toLowerCase();
+  const sf=fi.files.item(0),kf=ki.files.item(0),fn=sf.name.toLowerCase();
   try{
     let raw='';if(fn.endsWith('.docx')||fn.endsWith('.docm'))raw=await readDocx(sf);else if(fn.endsWith('.pdf'))raw=await readPdf(sf);else return alert('Format harus .docx, .docm, atau .pdf');
     const ex=parseQ(raw),km=await readXlsx(kf);
