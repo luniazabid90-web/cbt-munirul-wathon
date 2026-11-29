@@ -142,10 +142,10 @@ async function readXlsx(f){
   return km;
 }
 function parseQ(raw){
-  const lines=raw.split(NL).map(function(l){return l.replace(/\t+/g,' ').trim();}).filter(function(l){return l!=='';});
+  const lines=raw.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
   const qs=[];let cur=null,opt=null;
-  const qr=new RegExp('^(\\d+)[\\.\\)]\\s*(.*)$');
-  const or=new RegExp('^([A-Da-d])[\\.\\)]\\s*(.*)$');
+  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s{2,})\\s*(.*)$');
+  const or=new RegExp('^([A-Da-d])(?:[\\.\\)]|\\s+)\\s*(.*)$');
   for(let i=0;i<lines.length;i++){
     const ln=lines.at(i);
     const qm=ln.match(qr),om=ln.match(or);
@@ -164,7 +164,7 @@ function parseQ(raw){
   if(cur)qs.push(cur);
   return qs.filter(function(x){return x.q!==''&&(x.a!==''||x.b!=='');});
 }
-async function processFiles(){
+  async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
   const sf=fi.files.item(0),kf=ki.files.item(0),fn=sf.name.toLowerCase();
