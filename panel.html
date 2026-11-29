@@ -1,184 +1,149 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Kontrol Admin Ujian (v6)</title>
-    <script defer src="https://cloudflare.com"></script>
-    <script defer src="https://cloudflare.com"></script>
-    <script defer src="https://cloudflare.com"></script>
-    <style>
-        body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; color: #1f2937; }
-        .container { max-width: 1050px; margin: 0 auto; }
-        .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 20px; }
-        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: end; }
-        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
-        label.lbl { display: block; font-size: 12px; font-weight: bold; color: #4b5563; margin-bottom: 5px; text-transform: uppercase; }
-        input[type="text"], input[type="number"], select { width: 100%; padding: 9px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        input[type="file"] { width: 100%; padding: 9px; border: 1px dashed #9ca3af; border-radius: 6px; background: #f9fafb; box-sizing: border-box; font-size: 13px; cursor: pointer; }
-        button { padding: 10px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
-        button:active { opacity: 0.8; }
-        .btn-blue { background: #2563eb; color: #fff; }
-        .btn-purple { background: #7c3aed; color: #fff; }
-        .btn-green { background: #16a34a; color: #fff; }
-        .btn-light { background: #dbeafe; color: #1d4ed8; }
-        .btn-orange { background: #f97316; color: #fff; padding: 5px 10px; font-size: 12px; }
-        .btn-red { background: #dc2626; color: #fff; padding: 5px 10px; font-size: 12px; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-        th { background: #f9fafb; padding: 12px; border-bottom: 2px solid #e5e7eb; font-size: 12px; text-transform: uppercase; color: #4b5563; }
-        td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
-        .badge { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: bold; }
-        .bg-green { background: #dcfce7; color: #15803d; }
-        .bg-yellow { background: #fef9c3; color: #a16207; }
-        .bg-gray { background: #f3f4f6; color: #4b5563; }
-        .preview-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-top: 15px; max-height: 320px; overflow-y: auto; }
-        .q-item { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 13px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Admin Ujian (v7)</title>
+<script defer src="https://cloudflare.com"></script>
+<script defer src="https://cloudflare.com"></script>
+<script defer src="https://cloudflare.com"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:1050px;margin:0 auto}
+.card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.08);margin-bottom:20px}
+.flex{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;align-items:end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}
+label.lbl{display:block;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:5px;text-transform:uppercase}
+input[type=text],input[type=number],select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;font-size:14px}
+input[type=file]{width:100%;padding:9px;border:1px dashed #9ca3af;border-radius:6px;background:#f9fafb;box-sizing:border-box;font-size:13px}
+button{padding:10px 16px;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:14px}
+.b-blue{background:#2563eb;color:#fff}.b-purp{background:#7c3aed;color:#fff}.b-grn{background:#16a34a;color:#fff}
+.b-lgt{background:#dbeafe;color:#1d4ed8}.b-org{background:#f97316;color:#fff;padding:5px 10px;font-size:12px}
+.b-red{background:#dc2626;color:#fff;padding:5px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th{background:#f9fafb;padding:12px;border-bottom:2px solid #e5e7eb;font-size:12px;text-transform:uppercase;color:#4b5563}
+td{padding:12px;border-bottom:1px solid #e5e7eb}
+.badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.bg-g{background:#dcfce7;color:#15803d}.bg-y{background:#fef9c3;color:#a16207}.bg-gr{background:#f3f4f6;color:#4b5563}
+.prev{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:15px;margin-top:15px;max-height:320px;overflow-y:auto}
+.qi{border-bottom:1px solid #e2e8f0;padding:8px 0;font-size:13px}
+</style>
 </head>
 <body>
-
 <div class="container">
-    <div class="card flex-between">
-        <div>
-            <h1 style="margin:0; font-size:22px; color:#1f2937;">Panel Kontrol Ujian Sekolah (v6)</h1>
-            <p id="status-db" style="margin:4px 0 0 0; font-size:13px; color:#d97706; font-weight:bold;">Menyiapkan halaman...</p>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-light" onclick="muatSemua()">↻ Muat Ulang Data</button>
-            <button type="button" class="btn-green" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
-            <button type="button" class="btn-red" style="padding:10px 14px; font-size:13px;" onclick="resetAllStudents()">⚠ Atur Ulang Semua Siswa</button>
-        </div>
-    </div>
+<div class="card flex">
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v7)</h1>
+<p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
+<button type="button" class="b-grn" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
+<button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll()">⚠ Atur Ulang Semua Siswa</button>
+</div></div>
 
-    <div class="card grid-4">
-        <div><label class="lbl">Judul Ujian</label><input type="text" id="set-title"></div>
-        <div><label class="lbl">Token Ujian</label><input type="text" id="set-token" style="text-transform:uppercase; font-weight:bold;"></div>
-        <div><label class="lbl">Durasi (Menit) & Status</label>
-            <div style="display:flex; gap:6px;">
-                <input type="number" id="set-duration" style="width:80px;">
-                <select id="set-active">
-                    <option value="true">Aktif (Dibuka)</option>
-                    <option value="false">Nonaktif (Ditutup)</option>
-                </select>
-            </div>
-        </div>
-        <button type="button" class="btn-blue" onclick="saveSettings()">Simpan Pengaturan</button>
-    </div>
-
-    <div class="card" style="border-left: 4px solid #7c3aed;">
-        <div class="flex-between" style="margin-bottom:12px;">
-            <div>
-                <h2 style="margin:0; font-size:17px; color:#5b21b6;">Unggah Bank Soal (Word / PDF + Kunci Excel)</h2>
-                <p style="margin:3px 0 0 0; font-size:12px; color:#6b7280;">Pilih berkas naskah soal (.docx / .docm / .pdf) dan berkas Excel (.xlsx / .xls) berisi kunci jawaban.</p>
-            </div>
-            <span id="current-q-count" class="badge bg-gray">Total Soal: 0</span>
-        </div>
-
-        <div class="grid-2">
-            <div>
-                <label class="lbl">1. Berkas Naskah Soal (.docx / .docm / .pdf)</label>
-                <input type="file" id="file-soal" accept=".docx,.docm,.pdf">
-            </div>
-            <div>
-                <label class="lbl">2. Berkas Kunci Jawaban Excel (.xlsx / .xls)</label>
-                <input type="file" id="file-kunci" accept=".xlsx,.xls">
-            </div>
-        </div>
-
-        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; margin:0;">
-                <input type="checkbox" id="replace-questions" checked> Hapus soal lama sebelum menyimpan soal baru
-            </label>
-            <button type="button" class="btn-purple" onclick="processFiles()">🔍 Proses & Pratinjau Soal</button>
-            <button type="button" id="btn-save-questions" class="btn-green" style="display:none;" onclick="uploadParsedQuestions()">⬆ Simpan ke Database Ujian</button>
-        </div>
-
-        <div id="preview-area" class="preview-box" style="display:none;"></div>
-    </div>
-
-    <div class="card" style="padding:0; overflow-x:auto;">
-        <table>
-            <thead>
-                <tr>
-                    <th>Nama Siswa</th>
-                    <th>Kelas</th>
-                    <th>Status Ujian</th>
-                    <th>Kunci Perangkat</th>
-                    <th>Nilai</th>
-                    <th style="text-align:right;">Tindakan Admin</th>
-                </tr>
-            </thead>
-            <tbody id="student-table"></tbody>
-        </table>
-    </div>
+<div class="card grid4">
+<div><label class="lbl">Judul Ujian</label><input type="text" id="set-title"></div>
+<div><label class="lbl">Token Ujian</label><input type="text" id="set-token" style="text-transform:uppercase;font-weight:700"></div>
+<div><label class="lbl">Durasi (Menit) & Status</label><div style="display:flex;gap:6px">
+<input type="number" id="set-duration" style="width:80px">
+<select id="set-active"><option value="true">Aktif (Dibuka)</option><option value="false">Nonaktif (Ditutup)</option></select>
+</div></div>
+<button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan</button>
 </div>
 
-<script>
-    window.onerror = function(msg, url, line) {
-        var el = document.getElementById('status-db');
-        if (el) {
-            el.style.color = '#dc2626';
-            el.innerText = '⚠ Error Baris ' + line + ': ' + msg;
-        }
-    };
-</script>
+<div class="card" style="border-left:4px solid #7c3aed">
+<div class="flex" style="margin-bottom:12px">
+<div><h2 style="margin:0;font-size:17px;color:#5b21b6">Unggah Bank Soal (Word / PDF + Kunci Excel)</h2>
+<p style="margin:3px 0 0;font-size:12px;color:#6b7280">Pilih berkas soal (.docx / .docm / .pdf) dan Excel kunci jawaban (.xlsx / .xls).</p></div>
+<span id="q-count" class="badge bg-gr">Total Soal: 0</span></div>
+<div class="grid2">
+<div><label class="lbl">1. Berkas Naskah Soal</label><input type="file" id="f-soal" accept=".docx,.docm,.pdf"></div>
+<div><label class="lbl">2. Berkas Kunci Jawaban Excel</label><input type="file" id="f-kunci" accept=".xlsx,.xls"></div>
+</div>
+<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0">
+<input type="checkbox" id="rep-q" checked> Hapus soal lama sebelum menyimpan soal baru</label>
+<button type="button" class="b-purp" onclick="processFiles()">🔍 Proses & Pratinjau Soal</button>
+<button type="button" id="btn-save" class="b-grn" style="display:none" onclick="uploadQ()">⬆ Simpan ke Database Ujian</button>
+</div>
+<div id="prev-area" class="prev" style="display:none"></div>
+</div>
+
+<div class="card" style="padding:0;overflow-x:auto">
+<table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status Ujian</th><th>Kunci Perangkat</th><th>Nilai</th><th style="text-align:right">Tindakan Admin</th></tr></thead>
+<tbody id="st-table"></tbody></table>
+</div></div>
 
 <script>
-    const API_BASE = 'https://supabase.co';
-    const API_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
-    const NL = String.fromCharCode(10);
-    
-    let studentsData = [];
-    let parsedQuestionsList = [];
+const API='https://supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
+const NL=String.fromCharCode(10);
+let stData=[],qList=[];
 
-    async function sbFetch(path, options) {
-        const opts = options || {};
-        const headers = {
-            'apikey': API_KEY,
-            'Authorization': 'Bearer ' + API_KEY,
-            'Content-Type': 'application/json',
-            'Prefer': opts.prefer || 'return=representation'
-        };
-        const res = await fetch(API_BASE + path, {
-            method: opts.method || 'GET',
-            headers: headers,
-            body: opts.body ? JSON.stringify(opts.body) : undefined
-        });
-        if (!res.ok) {
-            const errText = await res.text();
-            throw new Error('Kode ' + res.status + ': ' + errText);
-        }
-        const text = await res.text();
-        return text ? JSON.parse(text) : null;
-    }
+async function sb(p,o){
+  o=o||{};
+  const r=await fetch(API+p,{method:o.m||'GET',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=representation'},body:o.b?JSON.stringify(o.b):undefined});
+  if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
+  const t=await r.text();return t?JSON.parse(t):null;
+}
 
-    async function muatSemua() {
-        const statusEl = document.getElementById('status-db');
-        statusEl.style.color = '#d97706';
-        statusEl.innerText = 'Menghubungkan ke database...';
+async function muatSemua(){
+  const el=document.getElementById('status-db');
+  el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
+  try{
+    const s=await sb('/exam_settings?id=eq.1&select=*');
+    const d=s.at(0);
+    el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';
+    document.getElementById('set-title').value=d.title;
+    document.getElementById('set-token').value=d.token;
+    document.getElementById('set-duration').value=d.duration_minutes;
+    document.getElementById('set-active').value=String(d.is_active);
+    const ql=await sb('/questions?select=id');
+    document.getElementById('q-count').innerText='Total Soal Aktif: '+(ql?ql.length:0)+' Butir';
+    stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||[];
+    document.getElementById('st-table').innerHTML=stData.map(function(x){
+      const b=x.exam_status==='selesai'?'<span class="badge bg-g">Selesai</span>':x.exam_status==='mengerjakan'?'<span class="badge bg-y">Mengerjakan</span>':'<span class="badge bg-gr">Belum Mulai</span>';
+      return '<tr><td><b>'+x.full_name+'</b></td><td>'+x.class_name+'</td><td>'+b+'</td><td>'+(x.is_logged_in?'🔒 Terkunci':'🔓 Bebas')+'</td><td style="color:#1d4ed8;font-weight:700">'+x.score+'</td><td style="text-align:right">'+
+      (x.is_logged_in?'<button type="button" class="b-org" onclick="rstLog(\''+x.id+'\')">Buka Kunci</button> ':'')+
+      (x.exam_status==='selesai'?'<button type="button" class="b-red" onclick="rstUji(\''+x.id+'\')">Ulangi</button>':'')+'</td></tr>';
+    }).join('');
+  }catch(e){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
+}
 
-        try {
-            const setList = await sbFetch('/exam_settings?id=eq.1&select=*');
-            if (!setList || setList.length === 0) throw new Error('Data pengaturan ujian (id=1) kosong.');
-            
-            const set = setList.at(0);
-            statusEl.style.color = '#16a34a';
-            statusEl.innerText = '✓ Terhubung ke Database Supabase';
-            document.getElementById('set-title').value = set.title;
-            document.getElementById('set-token').value = set.token;
-            document.getElementById('set-duration').value = set.duration_minutes;
-            document.getElementById('set-active').value = String(set.is_active);
+async function saveSettings(){
+  try{
+    await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:document.getElementById('set-title').value,token:document.getElementById('set-token').value.toUpperCase(),duration_minutes:parseInt(document.getElementById('set-duration').value),is_active:document.getElementById('set-active').value==='true'}});
+    alert('✓ Pengaturan disimpan!');muatSemua();
+  }catch(e){alert('Gagal: '+e.message);}
+}
 
-            const qList = await sbFetch('/questions?select=id');
-            document.getElementById('current-q-count').innerText = 'Total Soal Aktif: ' + (qList ? qList.length : 0) + ' Butir';
-
-            const siswa = await sbFetch('/students?select=*&order=class_name.asc,full_name.asc');
-            studentsData = siswa || [];
-            document.getElementById('student-table').innerHTML = studentsData.map(function(s) {
-                const badge = s.exam_status === 'selesai' 
-                    ? '<span class="badge bg-green">Selesai</span>'
-                    : s.exam_status === 'mengerjakan'
-                    ? '<span class="badge bg-yellow">Mengerjakan</span>'
-                    : '<span class="badge bg-gray">Belum Mulai</span>';
-
+async function readDocx(f){return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
+async function readPdf(f){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cloudflare.com';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let txt='';
+  for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();let ly=null;
+    for(const it of c.items){const cy=it.transform.at(5);if(ly!==null&&Math.abs(ly-cy)>5)txt+=NL;txt+=it.str+' ';ly=cy;}txt+=NL;}
+  return txt;
+}
+async function readXlsx(f){
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const km={};
+  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
+    if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
+  return km;
+}
+function parseQ(raw){
+  const lines=raw.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
+  const qs=[];let cur=null,opt=null;
+  const qr=new RegExp('^(\\d+)[\\.\\)]\\s*(.+)'),or=new RegExp('^([A-Da-d])[\\.\\)]\\s*(.+)');
+  for(const ln of lines){
+    const qm=ln.match(qr),om=ln.match(or);
+    if(qm&&!opt){if(cur)qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
+    else if(om&&cur){opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();}
+    else if(qm&&cur&&cur.d!==''){qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
+    else if(cur){if(opt)cur[opt]+=' '+ln;else cur.q+=' '+ln;}
+  }
+  if(cur)qs.push(cur);return qs;
+}
+async function processFiles(){
+  const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
