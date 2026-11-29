@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ujian Siswa - CBT Sekolah</title>
+    <script src="https://unpkg.com"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; color: #1f2937; }
+        .card { max-width: 450px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .exam-card { max-width: 700px; margin: 10px auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        h1 { color: #1d4ed8; text-align: center; margin-bottom: 5px; font-size: 22px; }
+        p.sub { text-align: center; color: #6b7280; font-size: 14px; margin-bottom: 20px; }
+        label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 5px; }
+        input[type="text"] { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        button { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        button.finish { background: #16a34a; margin-top: 20px; }
+        .error { background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; display: none; }
+        .header { background: #1d4ed8; color: #fff; padding: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; max-width: 700px; margin: 0 auto 15px auto; }
+        .timer { background: #1e3a8a; padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 18px; }
+        .opt { display: block; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+        .opt:hover { background: #eff6ff; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- HALAMAN LOGIN -->
+    <div id="login-section" class="card">
+        <h1 id="exam-title">Menghubungkan ke server...</h1>
+        <p class="sub">Masukkan Nama Lengkap, Kelas & Token Ujian</p>
+        <div id="login-error" class="error"></div>
+
+        <form id="login-form">
+            <label>Nama Lengkap (Sesuai Daftar Absen)</label>
+            <input type="text" id="full_name" required placeholder="Contoh: Ahmad Fauzi">
+            
+            <label>Kelas</label>
+            <input type="text" id="class_name" required placeholder="Contoh: IX-A">
+            
+            <label>Token Ujian</label>
+            <input type="text" id="token" required style="text-transform:uppercase" placeholder="Contoh: UJIAN2026">
+            
+            <button type="submit" id="btn-login">Mulai Ujian</button>
+        </form>
+    </div>
+
+    <!-- HALAMAN UJIAN -->
+    <div id="exam-section" class="hidden">
+        <div class="header">
+            <div>
+                <div id="student-info" style="font-weight:bold;"></div>
+                <div id="save-status" style="font-size:12px; color:#bfdbfe;">Siap mengerjakan</div>
+            </div>
+            <div class="timer" id="timer">00:00</div>
+        </div>
+        <div id="questions-container"></div>
+        <div style="max-width:700px; margin:0 auto;">
+            <button class="finish" onclick="confirmFinish()">Kirim & Selesaikan Ujian</button>
+        </div>
+    </div>
+
+    <!-- HALAMAN SELESAI -->
+    <div id="finish-section" class="card hidden" style="text-align:center;">
+        <div style="font-size:48px; color:#16a34a;">✓</div>
+        <h2>Ujian Selesai!</h2>
+        <p>Jawaban Anda telah berhasil direkam ke server.</p>
+        <div style="background:#eff6ff; padding:15px; border-radius:8px; margin:15px 0;">
+            <div style="font-size:13px; color:#6b7280;">Nilai Sementara Anda:</div>
+            <div id="final-score" style="font-size:32px; font-weight:bold; color:#1d4ed8;">0</div>
+        </div>
+        <p style="font-size:12px; color:#dc2626; font-weight:bold;">Tunjukkan layar ini ke pengawas untuk mendapatkan Password Keluar Exambro.</p>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
+        
+        let db = null;
+        let examSetting = null;
+        let currentStudent = null;
+        let timerInterval = null;
+
+        function showError(msg) {
+            const errBox = document.getElementById('login-error');
+            errBox.innerText = msg;
+            errBox.style.display = 'block';
+        }
+
+        async function init() {
+            if (typeof window.supabase === 'undefined') {
+                document.getElementById('exam-title').innerText = 'Gagal Memuat Sistem';
+                showError('Library Supabase gagal dimuat. Periksa koneksi internet.');
+                return;
+            }
+            db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+            const { data, error } = await db.from('exam_settings').select('*').eq('id', 1).single();
+            if (error) {
+                document.getElementById('exam-title').innerText = 'Koneksi Database Gagal';
+                showError('Error Supabase: ' + error.message);
+                return;
+            }
+            if (data) {
+                examSetting = data;
+                document.getElementById('exam-title').innerText = data.title;
+                if (!data.is_active) {
+                    showError('Ujian sedang tidak aktif. Hubungi pengawas.');
+                    document.getElementById('btn-login').disabled = true;
+                }
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            document.getElementById('login-error').style.display = 'none';
+            const fullName = document.getElementById('full_name').value.trim();
+            const className = document.getElementById('class_name').value.trim();
+            const token = document.getElementById('token').value.trim().toUpperCase();
+
+            if (!examSetting || !examSetting.is_active) return showError('Ujian belum dibuka.');
+            if (token !== examSetting.token.toUpperCase()) return showError('Token ujian salah!');
+
+            // Pencarian tidak peka huruf besar/kecil (ilike) agar lebih ramah untuk siswa
+            const { data: student, error } = await db
+                .from('students')
+                .select('*')
+                .ilike('full_name', fullName)
+                .ilike('class_name', className)
+                .single();
+
+            if (error || !student) return showError('Nama atau Kelas tidak terdaftar! Cek penulisan sesuai daftar absen.');
+            if (student.exam_status === 'selesai') return showError('Anda sudah menyelesaikan ujian ini.');
+            if (student.is_logged_in) return showError('Akun sedang aktif di HP lain! Minta pengawas untuk Reset Login.');
+
+            const startTime = student.started_at || new Date().toISOString();
+            await db.from('students').update({
+                is_logged_in: true,
+                exam_status: 'mengerjakan',
+                started_at: startTime
+            }).eq('id', student.id);
+
+            currentStudent = { ...student, started_at: startTime };
+            startExam();
+        });
+
+        async function startExam() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('exam-section').classList.remove('hidden');
+            document.getElementById('student-info').innerText = `${currentStudent.full_name} (${currentStudent.class_name})`;
+
+            const { data: questions } = await db.from('student_questions_view').select('*').order('id');
+            const { data: savedAnswers } = await db.from('student_answers').select('*').eq('student_id', currentStudent.id);
+
+            const answerMap = {};
+            if (savedAnswers) savedAnswers.forEach(a => answerMap[a.question_id] = a.selected_option);
+
+            const container = document.getElementById('questions-container');
+            container.innerHTML = questions.map((q, idx) => `
+                <div class="exam-card">
+                    <p style="font-weight:bold; margin-bottom:12px;">${idx + 1}. ${q.question_text}</p>
+                    ${q.image_url ? `<img src="${q.image_url}" style="max-height:200px; margin-bottom:12px;">` : ''}
+                    <div>
+                        ${['A', 'B', 'C', 'D'].map(opt => {
+                            const text = q['option_' + opt.toLowerCase()];
+                            const checked = answerMap[q.id] === opt ? 'checked' : '';
+                            return `
+                                <label class="opt">
+                                    <input type="radio" name="q_${q.id}" value="${opt}" ${checked} onchange="saveAnswer(${q.id}, '${opt}')">
+                                    <b>${opt}.</b> ${text}
+                                </label>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            startTimer();
+        }
+
+        async function saveAnswer(questionId, selectedOption) {
+            const statusEl = document.getElementById('save-status');
+            statusEl.innerText = 'Menyimpan...';
+            const { error } = await db.from('student_answers').upsert({
+                student_id: currentStudent.id,
+                question_id: questionId,
+                selected_option: selectedOption,
+                updated_at: new Date().toISOString()
