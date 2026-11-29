@@ -87,7 +87,7 @@ async function sb(p,o){
     clearTimeout(tm);
     if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
     const t=await r.text();return t?JSON.parse(t):null;
-  }catch(e){clearTimeout(tm);if(e.name==='AbortError')throw new Error('Timeout 5 detik: Server Supabase tidak merespons (cek apakah proyek Supabase sedang Paused atau terblokir Antivirus/Jaringan).');throw e;}
+  }catch(e){clearTimeout(tm);if(e.name==='AbortError')throw new Error('Timeout 5 detik: Server Supabase tidak merespons (cek koneksi internet atau firewall/antivirus).');throw e;}
 }
 
 async function muatSemua(){
