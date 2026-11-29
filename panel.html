@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Kontrol Admin Ujian (v5)</title>
+    <title>Panel Kontrol Admin Ujian (v6)</title>
     <script defer src="https://cloudflare.com"></script>
     <script defer src="https://cloudflare.com"></script>
     <script defer src="https://cloudflare.com"></script>
@@ -41,8 +41,8 @@
 <div class="container">
     <div class="card flex-between">
         <div>
-            <h1 style="margin:0; font-size:22px; color:#1f2937;">Panel Kontrol Ujian Sekolah (v5)</h1>
-            <p id="status-db" style="margin:4px 0 0 0; font-size:13px; color:#d97706; font-weight:bold;">Memulai skrip...</p>
+            <h1 style="margin:0; font-size:22px; color:#1f2937;">Panel Kontrol Ujian Sekolah (v6)</h1>
+            <p id="status-db" style="margin:4px 0 0 0; font-size:13px; color:#d97706; font-weight:bold;">Menyiapkan halaman...</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-light" onclick="muatSemua()">↻ Muat Ulang Data</button>
@@ -115,13 +115,19 @@
 </div>
 
 <script>
-    window.onerror = function(msg) {
-        document.getElementById('status-db').style.color = '#dc2626';
-        document.getElementById('status-db').innerText = '⚠ Error Skrip: ' + msg;
+    window.onerror = function(msg, url, line) {
+        var el = document.getElementById('status-db');
+        if (el) {
+            el.style.color = '#dc2626';
+            el.innerText = '⚠ Error Baris ' + line + ': ' + msg;
+        }
     };
+</script>
 
+<script>
     const API_BASE = 'https://supabase.co';
     const API_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
+    const NL = String.fromCharCode(10);
     
     let studentsData = [];
     let parsedQuestionsList = [];
@@ -176,5 +182,3 @@
                     ? '<span class="badge bg-yellow">Mengerjakan</span>'
                     : '<span class="badge bg-gray">Belum Mulai</span>';
 
-                return '<tr>' +
-                    '<td style="font-weight:bold;">' + s.full_name + '</td>' +
