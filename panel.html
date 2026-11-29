@@ -71,11 +71,8 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <tbody id="st-table"></tbody></table>
 </div></div>
 <script>
-const CDN='https://'+'://cloudflare.com'+'/ajax/libs/';
-['mammoth/1.6.0/mammoth.browser.min.js','xlsx/0.18.5/xlsx.full.min.js','pdf.js/3.11.174/pdf.min.js'].forEach(function(p){
-  const s=document.createElement('script');s.src=CDN+p;document.head.appendChild(s);
-});
-
+function loadLib(u){return new Promise(function(ok,err){const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){err(new Error('Gagal memuat pustaka: '+u));};document.head.appendChild(s);});}
+const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
 const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const NL=String.fromCharCode(10);
@@ -124,16 +121,20 @@ async function saveSettings(){
     alert('✓ Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
-
-async function readDocx(f){return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
+async function readDocx(f){
+  if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');
+  return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+}
 async function readPdf(f){
-  pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+'pdf.js/3.11.174/pdf.worker.min.js';
+  if(typeof pdfjsLib==='undefined')await loadLib(JSD+'pdfjs-dist@3.11.174/build/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc=JSD+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let txt='';
   for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();let ly=null;
     for(const it of c.items){const cy=it.transform.at(5);if(ly!==null&&Math.abs(ly-cy)>5)txt+=NL;txt+=it.str+' ';ly=cy;}txt+=NL;}
   return txt;
 }
 async function readXlsx(f){
+  if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const km={};
   rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
