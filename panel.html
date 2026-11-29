@@ -142,16 +142,19 @@ async function readXlsx(f){
   return km;
 }
 function parseQ(raw){
-  const lines=raw.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
+  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
+  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
   const qs=[];let cur=null,opt=null;
-  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s{2,})\\s*(.*)$');
-  const or=new RegExp('^([A-Da-d])(?:[\\.\\)]|\\s+)\\s*(.*)$');
+  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+)\\s*(.+)$');
+  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
   for(let i=0;i<lines.length;i++){
     const ln=lines.at(i);
+    if(ln==='E'||ln==='e')continue;
     const qm=ln.match(qr),om=ln.match(or);
-    if(qm && (!opt || (cur && cur.d!==''))){
+    const num=qm?parseInt(qm.at(1)):0;
+    if(qm && num>0 && num<=200 && (!opt || (cur && (cur.d!=='' || cur.c!=='')))){
       if(cur)qs.push(cur);
-      cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};
+      cur={n:num,q:qm.at(2).trim(),a:'',b:'',c:'',d:'',e:''};
       opt=null;
     }else if(om && cur){
       opt=om.at(1).toLowerCase();
@@ -164,7 +167,7 @@ function parseQ(raw){
   if(cur)qs.push(cur);
   return qs.filter(function(x){return x.q!==''&&(x.a!==''||x.b!=='');});
 }
-  async function processFiles(){
+async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
   const sf=fi.files.item(0),kf=ki.files.item(0),fn=sf.name.toLowerCase();
@@ -174,14 +177,14 @@ function parseQ(raw){
     else if(fn.endsWith('.pdf'))raw=await readPdf(sf);
     else return alert('Format harus .docx, .docm, atau .pdf');
     const ex=parseQ(raw),km=await readXlsx(kf);
-    if(!ex.length){
-      const contoh=raw.trim().slice(0,250);
-      return alert('Format soal belum terbaca. Pastikan nomor (1.) dan pilihan (A. B. C. D.) diketik manual (bukan numbering otomatis Word).\n\nContoh teks terbaca:\n'+contoh);
-    }
+    if(!ex.length)return alert('Format soal tidak dikenali.');
     const dp=parseFloat((100/ex.length).toFixed(2));
     qList=ex.map(function(q){const k=km[q.n]||{a:'A',p:dp};return{n:q.n,q:q.q,a:q.a||'-',b:q.b||'-',c:q.c||'-',d:q.d||'-',ans:k.a,pts:k.p!==null?k.p:dp,hk:!!km[q.n]};});
+    const ada=qList.map(function(x){return x.n;});
+    const hilang=[];for(let n=1;n<=50;n++){if(!ada.includes(n))hilang.push(n);}
+    const infoHilang=hilang.length?' <span style="color:#dc2626">(Nomor belum terbaca: '+hilang.join(', ')+')</span>':'';
     const pv=document.getElementById('prev-area');pv.style.display='block';
-    pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:</div>'+qList.map(function(q){
+    pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:'+infoHilang+'</div>'+qList.map(function(q){
       return '<div class="qi"><b>'+q.n+'. '+q.q+'</b><br>A. '+q.a+' | B. '+q.b+' | C. '+q.c+' | D. '+q.d+'<br><span style="color:'+(q.hk?'#2563eb':'#dc2626')+';font-weight:700">Kunci: '+q.ans+' | Poin: '+q.pts+'</span></div>';
     }).join('');
     document.getElementById('btn-save').style.display='inline-block';
