@@ -142,26 +142,42 @@ async function readXlsx(f){
   return km;
 }
 function parseQ(raw){
-  const lines=raw.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
+  const lines=raw.split(NL).map(function(l){return l.replace(/\t+/g,' ').trim();}).filter(function(l){return l!=='';});
   const qs=[];let cur=null,opt=null;
-  const qr=new RegExp('^(\\d+)[\\.\\)]\\s*(.+)'),or=new RegExp('^([A-Da-d])[\\.\\)]\\s*(.+)');
-  for(const ln of lines){
+  const qr=new RegExp('^(\\d+)[\\.\\)]\\s*(.*)$');
+  const or=new RegExp('^([A-Da-d])[\\.\\)]\\s*(.*)$');
+  for(let i=0;i<lines.length;i++){
+    const ln=lines.at(i);
     const qm=ln.match(qr),om=ln.match(or);
-    if(qm&&!opt){if(cur)qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
-    else if(om&&cur){opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();}
-    else if(qm&&cur&&cur.d!==''){qs.push(cur);cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};opt=null;}
-    else if(cur){if(opt)cur[opt]+=' '+ln;else cur.q+=' '+ln;}
+    if(qm && (!opt || (cur && cur.d!==''))){
+      if(cur)qs.push(cur);
+      cur={n:parseInt(qm.at(1)),q:qm.at(2).trim(),a:'',b:'',c:'',d:''};
+      opt=null;
+    }else if(om && cur){
+      opt=om.at(1).toLowerCase();
+      cur[opt]=om.at(2).trim();
+    }else if(cur){
+      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
+      else cur.q=(cur.q+' '+ln).trim();
+    }
   }
-  if(cur)qs.push(cur);return qs;
+  if(cur)qs.push(cur);
+  return qs.filter(function(x){return x.q!==''&&(x.a!==''||x.b!=='');});
 }
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
   const sf=fi.files.item(0),kf=ki.files.item(0),fn=sf.name.toLowerCase();
   try{
-    let raw='';if(fn.endsWith('.docx')||fn.endsWith('.docm'))raw=await readDocx(sf);else if(fn.endsWith('.pdf'))raw=await readPdf(sf);else return alert('Format harus .docx, .docm, atau .pdf');
+    let raw='';
+    if(fn.endsWith('.docx')||fn.endsWith('.docm'))raw=await readDocx(sf);
+    else if(fn.endsWith('.pdf'))raw=await readPdf(sf);
+    else return alert('Format harus .docx, .docm, atau .pdf');
     const ex=parseQ(raw),km=await readXlsx(kf);
-    if(!ex.length)return alert('Format soal tidak dikenali. Awali nomor dengan 1. dan opsi dengan A. B. C. D.');
+    if(!ex.length){
+      const contoh=raw.trim().slice(0,250);
+      return alert('Format soal belum terbaca. Pastikan nomor (1.) dan pilihan (A. B. C. D.) diketik manual (bukan numbering otomatis Word).\n\nContoh teks terbaca:\n'+contoh);
+    }
     const dp=parseFloat((100/ex.length).toFixed(2));
     qList=ex.map(function(q){const k=km[q.n]||{a:'A',p:dp};return{n:q.n,q:q.q,a:q.a||'-',b:q.b||'-',c:q.c||'-',d:q.d||'-',ans:k.a,pts:k.p!==null?k.p:dp,hk:!!km[q.n]};});
     const pv=document.getElementById('prev-area');pv.style.display='block';
@@ -171,7 +187,7 @@ async function processFiles(){
     document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
-async function uploadQ(){
+  async function uploadQ(){
   if(!qList.length)return;
   try{
     if(document.getElementById('rep-q').checked)await sb('/questions?id=neq.0',{m:'DELETE'});
