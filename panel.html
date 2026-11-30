@@ -37,7 +37,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <button type="button" class="b-grn" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
 <button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll()">⚠ Atur Ulang Semua Siswa</button>
 </div></div>
-
 <div class="card grid4">
 <div><label class="lbl">Judul Ujian</label><input type="text" id="set-title"></div>
 <div><label class="lbl">Token Ujian</label><input type="text" id="set-token" style="text-transform:uppercase;font-weight:700"></div>
@@ -47,7 +46,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 </div></div>
 <button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan</button>
 </div>
-
 <div class="card" style="border-left:4px solid #7c3aed">
 <div class="flex" style="margin-bottom:12px">
 <div><h2 style="margin:0;font-size:17px;color:#5b21b6">Unggah Bank Soal (Word / PDF + Kunci Excel)</h2>
@@ -65,7 +63,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 </div>
 <div id="prev-area" class="prev" style="display:none"></div>
 </div>
-
 <div class="card" style="border-left:4px solid #2563eb">
 <div class="flex" style="margin-bottom:10px">
 <div><h2 style="margin:0;font-size:17px;color:#1d4ed8">Unggah Data Siswa (Excel)</h2>
@@ -78,7 +75,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <button type="button" class="b-blue" onclick="uploadSiswa()">⬆ Unggah & Simpan Siswa</button>
 </div>
 </div>
-
 <div class="card" style="padding:0;overflow-x:auto">
 <table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status Ujian</th><th>Kunci Perangkat</th><th>Nilai</th><th style="text-align:right">Tindakan Admin</th></tr></thead>
 <tbody id="st-table"></tbody></table>
@@ -90,14 +86,12 @@ const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const NL=String.fromCharCode(10);
 let stData=[],qList=[];
-
 async function sb(p,o){
   o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET'};
   if(o.b){opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};opt.body=JSON.stringify(o.b);}
   const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
   const t=await r.text();return t?JSON.parse(t):null;
 }
-
 async function muatSemua(){
   const el=document.getElementById('status-db');el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
   try{
@@ -115,14 +109,12 @@ async function muatSemua(){
     }).join('');
   }catch(e){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
 }
-
 async function saveSettings(){
   try{
     await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:document.getElementById('set-title').value,token:document.getElementById('set-token').value.toUpperCase(),duration_minutes:parseInt(document.getElementById('set-duration').value),is_active:document.getElementById('set-active').value==='true'}});
     alert('✓ Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
-
 async function readDocx(f){if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
 async function readPdf(f){
   if(typeof pdfjsLib==='undefined')await loadLib(JSD+'pdfjs-dist@3.11.174/build/pdf.min.js');
@@ -140,7 +132,6 @@ async function readXlsx(f){
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
-
 function parseQ(raw){
   const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
   const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
@@ -160,7 +151,6 @@ function parseQ(raw){
   }
   if(cur)qs.push(cur);return qs.filter(function(x){return x.a!==''||x.b!=='';});
 }
-
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
@@ -179,7 +169,6 @@ async function processFiles(){
     document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
-
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -189,7 +178,6 @@ async function uploadQ(){
     alert('✓ Sukses! '+pay.length+' soal disimpan.');document.getElementById('prev-area').style.display='none';document.getElementById('btn-save').style.display='none';muatSemua();
   }catch(e){alert('Gagal simpan: '+e.message);}
 }
-
 async function uploadSiswa(){
   const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa terlebih dahulu!');
   try{
@@ -202,7 +190,6 @@ async function uploadSiswa(){
     await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
   }catch(e){alert('Gagal unggah siswa: '+e.message);}
 }
-
 async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});muatSemua();}}
 async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});muatSemua();}}
 async function resetAll(){if(confirm('Reset semua data ujian siswa?')){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});alert('✓ Semua siswa di-reset!');muatSemua();}}
