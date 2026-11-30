@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v13)</title>
+<title>Panel Admin Ujian (v14)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -12,63 +12,80 @@ body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color
 .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;align-items:end}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}
 label.lbl{display:block;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:5px;text-transform:uppercase}
-input[type=text],input[type=number],select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;font-size:14px}
+input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;font-size:14px}
 input[type=file]{width:100%;padding:9px;border:1px dashed #9ca3af;border-radius:6px;background:#f9fafb;box-sizing:border-box;font-size:13px}
 button{padding:10px 16px;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:14px}
 .b-blue{background:#2563eb;color:#fff}.b-purp{background:#7c3aed;color:#fff}.b-grn{background:#16a34a;color:#fff}
-.b-lgt{background:#dbeafe;color:#1d4ed8}.b-org{background:#f97316;color:#fff;padding:5px 10px;font-size:12px}
-.b-red{background:#dc2626;color:#fff;padding:5px 10px;font-size:12px}
+.b-lgt{background:#dbeafe;color:#1d4ed8}.b-org{background:#f97316;color:#fff;padding:6px 12px;font-size:12px}
+.b-red{background:#dc2626;color:#fff;padding:6px 12px;font-size:12px}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
 th{background:#f9fafb;padding:12px;border-bottom:2px solid #e5e7eb;font-size:12px;text-transform:uppercase;color:#4b5563}
 td{padding:12px;border-bottom:1px solid #e5e7eb}
 .badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
 .bg-g{background:#dcfce7;color:#15803d}.bg-y{background:#fef9c3;color:#a16207}.bg-gr{background:#f3f4f6;color:#4b5563}
-.prev{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:15px;margin-top:15px;max-height:320px;overflow-y:auto}
+.prev{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:15px;margin-top:15px;max-height:300px;overflow-y:auto}
 .qi{border-bottom:1px solid #e2e8f0;padding:8px 0;font-size:13px}
 </style>
 </head>
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v13)</h1>
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v14)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
 <button type="button" class="b-grn" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
-<button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll()">⚠ Atur Ulang Semua Siswa</button>
+<button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll(false)">⚠ Atur Ulang Semua Siswa</button>
 </div></div>
 
 <div class="card grid4">
-<div><label class="lbl">Judul Ujian</label><input type="text" id="set-title"></div>
-<div><label class="lbl">Token Ujian</label><input type="text" id="set-token" style="text-transform:uppercase;font-weight:700"></div>
+<div><label class="lbl">Ujian Aktif Saat Ini</label><input type="text" id="set-title"></div>
+<div><label class="lbl">Token Aktif</label><input type="text" id="set-token" style="text-transform:uppercase;font-weight:700"></div>
 <div><label class="lbl">Durasi (Menit) & Status</label><div style="display:flex;gap:6px">
 <input type="number" id="set-duration" style="width:80px">
 <select id="set-active"><option value="true">Aktif (Dibuka)</option><option value="false">Nonaktif (Ditutup)</option></select>
 </div></div>
-<button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan</button>
+<button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan Aktif</button>
 </div>
 
 <div class="card" style="border-left:4px solid #7c3aed">
 <div class="flex" style="margin-bottom:12px">
-<div><h2 style="margin:0;font-size:17px;color:#5b21b6">Unggah Bank Soal (Word / PDF + Kunci Excel)</h2>
-<p style="margin:3px 0 0;font-size:12px;color:#6b7280">Pilih berkas soal (.docx / .docm / .pdf) dan Excel kunci jawaban (.xlsx / .xls).</p></div>
-<span id="q-count" class="badge bg-gr">Total Soal: 0</span></div>
-<div class="grid2">
-<div><label class="lbl">1. Berkas Naskah Soal</label><input type="file" id="f-soal" accept=".docx,.docm,.pdf"></div>
-<div><label class="lbl">2. Berkas Kunci Jawaban Excel</label><input type="file" id="f-kunci" accept=".xlsx,.xls"></div>
+<div><h2 style="margin:0;font-size:17px;color:#5b21b6">1. Siapkan Bank Soal & Jadwal (Bisa untuk 1 Minggu+)</h2>
+<p style="margin:3px 0 0;font-size:12px;color:#6b7280">Isi identitas jadwal mapel, unggah soal (.pdf/.docx) + kunci (.xlsx), lalu simpan ke jadwal.</p></div>
+<span id="q-count" class="badge bg-gr">Soal Aktif: 0</span></div>
+
+<div class="grid4" style="margin-bottom:12px">
+<div><label class="lbl">Mata Pelajaran</label><input type="text" id="pkg-mapel" placeholder="Contoh: Bahasa Indonesia 7"></div>
+<div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl"></div>
+<div><label class="lbl">Jam Mulai & Selesai</label><div style="display:flex;gap:6px">
+<input type="time" id="pkg-mulai" value="07:30"><input type="time" id="pkg-selesai" value="09:00"></div></div>
+<div><label class="lbl">Token & Durasi (Menit)</label><div style="display:flex;gap:6px">
+<input type="text" id="pkg-token" placeholder="BINDO7" style="text-transform:uppercase;font-weight:700">
+<input type="number" id="pkg-dur" value="60" style="width:85px"></div></div>
 </div>
+
+<div class="grid2">
+<div><label class="lbl">Berkas Naskah Soal (.pdf / .docx)</label><input type="file" id="f-soal" accept=".docx,.docm,.pdf"></div>
+<div><label class="lbl">Berkas Kunci Jawaban Excel (.xlsx)</label><input type="file" id="f-kunci" accept=".xlsx,.xls"></div>
+</div>
+
 <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0">
-<input type="checkbox" id="rep-q" checked> Hapus soal lama sebelum menyimpan soal baru</label>
 <button type="button" class="b-purp" onclick="processFiles()">🔍 Proses & Pratinjau Soal</button>
-<button type="button" id="btn-save" class="b-grn" style="display:none" onclick="uploadQ()">⬆ Simpan ke Database Ujian</button>
+<button type="button" id="btn-sched" class="b-blue" style="display:none" onclick="saveSchedule()">📅 Simpan ke Daftar Jadwal (1 Minggu+)</button>
+<button type="button" id="btn-save" class="b-grn" style="display:none" onclick="uploadQ()">⬆ Langsung Pakai Sekarang</button>
 </div>
 <div id="prev-area" class="prev" style="display:none"></div>
 </div>
 
+<div class="card" style="border-left:4px solid #f97316;padding:0;overflow-x:auto">
+<div style="padding:16px 20px 8px"><h2 style="margin:0;font-size:17px;color:#c2410c">2. Daftar Jadwal Ujian Tersimpan (Tinggal Klik Aktifkan Saat Hari-H)</h2></div>
+<table><thead><tr><th>Tanggal & Jam</th><th>Mata Pelajaran</th><th>Token & Durasi</th><th>Jumlah Soal</th><th style="text-align:right">Tindakan</th></tr></thead>
+<tbody id="pkg-table"></tbody></table>
+</div>
+
 <div class="card" style="border-left:4px solid #2563eb">
 <div class="flex" style="margin-bottom:10px">
-<div><h2 style="margin:0;font-size:17px;color:#1d4ed8">Unggah Data Siswa (Excel)</h2>
+<div><h2 style="margin:0;font-size:17px;color:#1d4ed8">3. Unggah Data Siswa (Excel)</h2>
 <p style="margin:3px 0 0;font-size:12px;color:#6b7280">Format Excel (.xlsx / .xls): Kolom A = Nama Lengkap, Kolom B = Kelas.</p></div>
 </div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -83,14 +100,13 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status Ujian</th><th>Kunci Perangkat</th><th>Nilai</th><th style="text-align:right">Tindakan Admin</th></tr></thead>
 <tbody id="st-table"></tbody></table>
 </div></div>
-
 <script>
 const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
 function loadLib(u){return new Promise(function(ok,err){const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){err(new Error('Gagal memuat pustaka'));};document.head.appendChild(s);});}
 const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const NL=String.fromCharCode(10);
-let stData=[],qList=[];
+let stData=[],qList=[],pkgData=[];
 
 async function sb(p,o){
   o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET'};
@@ -106,7 +122,16 @@ async function muatSemua(){
     el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';
     document.getElementById('set-title').value=d.title;document.getElementById('set-token').value=d.token;
     document.getElementById('set-duration').value=d.duration_minutes;document.getElementById('set-active').value=String(d.is_active);
-    const ql=await sb('/questions?select=id');document.getElementById('q-count').innerText='Total Soal Aktif: '+(ql?ql.length:0)+' Butir';
+    const ql=await sb('/questions?select=id');document.getElementById('q-count').innerText='Soal Aktif: '+(ql?ql.length:0)+' Butir';
+    pkgData=(await sb('/exam_packages?select=*&order=exam_date.asc,start_time.asc'))||[];
+    document.getElementById('pkg-table').innerHTML=pkgData.length?pkgData.map(function(p){
+      return '<tr><td><b>'+p.exam_date+'</b><br><span style="font-size:12px;color:#6b7280">'+p.start_time+' - '+p.end_time+' WIB</span></td>'+
+      '<td style="font-weight:700;color:#1f2937">'+p.subject_name+'</td>'+
+      '<td><span class="badge bg-y">'+p.token+'</span> ('+p.duration_minutes+' mnt)</td>'+
+      '<td>'+(p.questions_data?p.questions_data.length:0)+' Butir</td>'+
+      '<td style="text-align:right"><button type="button" class="b-grn" style="padding:6px 12px;font-size:12px" onclick="activatePkg('+p.id+')">▶ Aktifkan Sekarang</button> '+
+      '<button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
+    }).join(''):'<tr><td colspan="5" style="text-align:center;color:#6b7280">Belum ada jadwal ujian tersimpan.</td></tr>';
     stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||[];
     document.getElementById('st-table').innerHTML=stData.map(function(x){
       const b=x.exam_status==='selesai'?'<span class="badge bg-g">Selesai</span>':x.exam_status==='mengerjakan'?'<span class="badge bg-y">Mengerjakan</span>':'<span class="badge bg-gr">Belum Mulai</span>';
@@ -116,12 +141,14 @@ async function muatSemua(){
     }).join('');
   }catch(e){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
 }
+
 async function saveSettings(){
   try{
     await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:document.getElementById('set-title').value,token:document.getElementById('set-token').value.toUpperCase(),duration_minutes:parseInt(document.getElementById('set-duration').value),is_active:document.getElementById('set-active').value==='true'}});
     alert('✓ Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
+
 async function readDocx(f){if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
 async function readPdf(f){
   if(typeof pdfjsLib==='undefined')await loadLib(JSD+'pdfjs-dist@3.11.174/build/pdf.min.js');
@@ -139,6 +166,25 @@ async function readXlsx(f){
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
+
+function parseQ(raw){
+  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
+  const lines=norm.split(NL).map(function(l){return l.trim().replace(/^(\d)\s+(\d)(?=[\.\)\s]|$)/,'$1$2');}).filter(function(l){return l!=='';});
+  const qs=[];let cur=null,opt=null,autoN=0;
+  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$'),or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
+  for(let i=0;i<lines.length;i++){
+    const ln=lines.at(i);if(ln==='E'||ln==='e')continue;
+    const qm=ln.match(qr),om=ln.match(or),num=qm?parseInt(qm.at(1)):0;
+    if(qm && num>autoN && num<=autoN+10 && (!cur || cur.b!=='' || cur.a!=='')){
+      let qTxt=qm.at(2).trim();
+      if(!qTxt && cur && cur.d){const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}}
+      if(cur)qs.push(cur);autoN=num;cur={n:num,q:qTxt,a:'',b:'',c:'',d:'',e:''};opt=null;
+    }else if(om && cur){opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();}
+    else if(cur){if(opt)cur[opt]=(cur[opt]+' '+ln).trim();else cur.q=(cur.q+' '+ln).trim();}
+  }
+  if(cur)qs.push(cur);return qs.filter(function(x){return (x.q!==''||x.a!=='')&&(x.a!==''||x.b!=='');});
+}
+
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
@@ -148,73 +194,31 @@ async function processFiles(){
     const ex=parseQ(raw),km=await readXlsx(kf);if(!ex.length)return alert('Format soal tidak dikenali.');
     const dp=parseFloat((100/ex.length).toFixed(2));
     qList=ex.map(function(q){const k=km[q.n]||{a:'A',p:dp};return{n:q.n,q:q.q,a:q.a||'-',b:q.b||'-',c:q.c||'-',d:q.d||'-',ans:k.a,pts:k.p!==null?k.p:dp,hk:!!km[q.n]};});
-    const ada=qList.map(function(x){return x.n;}),hilang=[];for(let n=1;n<=50;n++){if(!ada.includes(n))hilang.push(n);}
-    const infoHilang=hilang.length?' <span style="color:#dc2626">(Nomor belum terbaca: '+hilang.join(', ')+')</span>':'';
     const pv=document.getElementById('prev-area');pv.style.display='block';
-    pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:'+infoHilang+'</div>'+qList.map(function(q){
+    pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:</div>'+qList.map(function(q){
       return '<div class="qi"><b>'+q.n+'. '+q.q+'</b><br>A. '+q.a+' | B. '+q.b+' | C. '+q.c+' | D. '+q.d+'<br><span style="color:'+(q.hk?'#2563eb':'#dc2626')+';font-weight:700">Kunci: '+q.ans+' | Poin: '+q.pts+'</span></div>';
     }).join('');
+    document.getElementById('btn-sched').style.display='inline-block';
     document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
-function parseQ(raw){
-  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
-  const lines=norm.split(NL).map(function(l){
-    return l.trim().replace(/^(\d)\s+(\d)(?=[\.\)\s]|$)/,'$1$2');
-  }).filter(function(l){return l!=='';});
-  const qs=[];let cur=null,opt=null,autoN=0;
-  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
-  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
-  for(let i=0;i<lines.length;i++){
-    const ln=lines.at(i);
-    if(ln==='E'||ln==='e')continue;
-    const qm=ln.match(qr),om=ln.match(or);
-    const num=qm?parseInt(qm.at(1)):0;
-    const isSeq=(num>autoN && num<=autoN+10);
-    if(qm && isSeq && (!cur || cur.b!=='' || cur.a!=='')){
-      let qTxt=qm.at(2).trim();
-      if(!qTxt && cur && cur.d){
-        const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);
-        if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}
-      }
-      if(cur)qs.push(cur);
-      autoN=num;cur={n:num,q:qTxt,a:'',b:'',c:'',d:'',e:''};opt=null;
-    }else if(om && cur){
-      opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();
-    }else if(cur){
-      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
-      else cur.q=(cur.q+' '+ln).trim();
-    }
-  }
-  if(cur)qs.push(cur);
-  return qs.filter(function(x){return (x.q!==''||x.a!=='')&&(x.a!==''||x.b!=='');});
-}
-async function uploadQ(){
-  if(!qList.length)return;
+
+async function saveSchedule(){
+  const mp=document.getElementById('pkg-mapel').value.trim(),tg=document.getElementById('pkg-tgl').value,tk=document.getElementById('pkg-token').value.trim().toUpperCase();
+  if(!mp||!tg||!tk||!qList.length)return alert('Lengkapi Mata Pelajaran, Tanggal Ujian, dan Token sebelum menyimpan ke jadwal!');
   try{
-    if(document.getElementById('rep-q').checked)await sb('/questions?id=neq.0',{m:'DELETE'});
     const pay=qList.map(function(q){return{question_text:q.q,option_a:q.a,option_b:q.b,option_c:q.c,option_d:q.d,correct_option:q.ans,points:q.pts};});
-    await sb('/questions',{m:'POST',b:pay});
-    alert('✓ Sukses! '+pay.length+' soal disimpan.');document.getElementById('prev-area').style.display='none';document.getElementById('btn-save').style.display='none';muatSemua();
-  }catch(e){alert('Gagal simpan: '+e.message);}
+    await sb('/exam_packages',{m:'POST',b:{subject_name:mp,token:tk,duration_minutes:parseInt(document.getElementById('pkg-dur').value)||60,exam_date:tg,start_time:document.getElementById('pkg-mulai').value,end_time:document.getElementById('pkg-selesai').value,questions_data:pay}});
+    alert('✓ Jadwal & '+pay.length+' soal '+mp+' berhasil disimpan!');
+    document.getElementById('prev-area').style.display='none';document.getElementById('btn-sched').style.display='none';document.getElementById('btn-save').style.display='none';
+    document.getElementById('f-soal').value='';document.getElementById('f-kunci').value='';muatSemua();
+  }catch(e){alert('Gagal simpan jadwal: '+e.message);}
 }
-async function uploadSiswa(){
-  const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa terlebih dahulu!');
+
+async function activatePkg(id){
+  const p=pkgData.find(function(x){return x.id===id;});if(!p)return;
+  if(!confirm('Aktifkan ujian "'+p.subject_name+'" (Token: '+p.token+') sekarang? Soal aktif sebelumnya akan diganti dengan '+p.questions_data.length+' soal ini.'))return;
   try{
-    if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
-    const wb=XLSX.read(await fi.files.item(0).arrayBuffer(),{type:'array'});
-    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const list=[];
-    rows.forEach(function(r){if(!r||r.length<2)return;const nm=String(r.at(0)||'').trim(),kl=String(r.at(1)||'').trim();if(!nm||!kl||nm.toLowerCase().includes('nama'))return;list.push({full_name:nm,class_name:kl});});
-    if(!list.length)return alert('Data siswa tidak terbaca. Pastikan Kolom A = Nama Lengkap dan Kolom B = Kelas.');
-    if(document.getElementById('rep-s').checked){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'DELETE'});}
-    await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
-  }catch(e){alert('Gagal unggah siswa: '+e.message);}
-}
-async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});muatSemua();}}
-async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});muatSemua();}}
-async function resetAll(){if(confirm('Reset semua data ujian siswa?')){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});alert('✓ Semua siswa di-reset!');muatSemua();}}
-function exportCSV(){let csv='Nama Lengkap,Kelas,Status,Nilai'+NL;stData.forEach(function(s){csv+='"'+s.full_name+'","'+s.class_name+'","'+s.exam_status+'",'+s.score+NL;});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Rekap_Nilai.csv';a.click();}
-muatSemua();
-</script>
-</body>
-</html>
+    await sb('/questions?id=neq.0',{m:'DELETE'});
+    await sb('/questions',{m:'POST',b:p.questions_data});
+    await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:p.subject_name,token:p.token,duration_minutes:p.duration_minutes,is_active:true}});
