@@ -53,7 +53,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div><h2 style="margin:0;font-size:17px;color:#5b21b6">1. Siapkan Bank Soal & Jadwal (Bisa untuk 1 Minggu+)</h2>
 <p style="margin:3px 0 0;font-size:12px;color:#6b7280">Isi identitas jadwal mapel, unggah soal (.pdf/.docx) + kunci (.xlsx), lalu simpan ke jadwal.</p></div>
 <span id="q-count" class="badge bg-gr">Soal Aktif: 0</span></div>
-
 <div class="grid4" style="margin-bottom:12px">
 <div><label class="lbl">Mata Pelajaran</label><input type="text" id="pkg-mapel" placeholder="Contoh: Bahasa Indonesia 7"></div>
 <div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl"></div>
@@ -63,12 +62,10 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <input type="text" id="pkg-token" placeholder="BINDO7" style="text-transform:uppercase;font-weight:700">
 <input type="number" id="pkg-dur" value="60" style="width:85px"></div></div>
 </div>
-
 <div class="grid2">
 <div><label class="lbl">Berkas Naskah Soal (.pdf / .docx)</label><input type="file" id="f-soal" accept=".docx,.docm,.pdf"></div>
 <div><label class="lbl">Berkas Kunci Jawaban Excel (.xlsx)</label><input type="file" id="f-kunci" accept=".xlsx,.xls"></div>
 </div>
-
 <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
 <button type="button" class="b-purp" onclick="processFiles()">🔍 Proses & Pratinjau Soal</button>
 <button type="button" id="btn-sched" class="b-blue" style="display:none" onclick="saveSchedule()">📅 Simpan ke Daftar Jadwal (1 Minggu+)</button>
@@ -148,7 +145,6 @@ async function saveSettings(){
     alert('✓ Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
-
 async function readDocx(f){if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
 async function readPdf(f){
   if(typeof pdfjsLib==='undefined')await loadLib(JSD+'pdfjs-dist@3.11.174/build/pdf.min.js');
@@ -166,7 +162,6 @@ async function readXlsx(f){
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
-
 function parseQ(raw){
   const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
   const lines=norm.split(NL).map(function(l){return l.trim().replace(/^(\d)\s+(\d)(?=[\.\)\s]|$)/,'$1$2');}).filter(function(l){return l!=='';});
@@ -184,7 +179,6 @@ function parseQ(raw){
   }
   if(cur)qs.push(cur);return qs.filter(function(x){return (x.q!==''||x.a!=='')&&(x.a!==''||x.b!=='');});
 }
-
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
@@ -198,11 +192,9 @@ async function processFiles(){
     pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:</div>'+qList.map(function(q){
       return '<div class="qi"><b>'+q.n+'. '+q.q+'</b><br>A. '+q.a+' | B. '+q.b+' | C. '+q.c+' | D. '+q.d+'<br><span style="color:'+(q.hk?'#2563eb':'#dc2626')+';font-weight:700">Kunci: '+q.ans+' | Poin: '+q.pts+'</span></div>';
     }).join('');
-    document.getElementById('btn-sched').style.display='inline-block';
-    document.getElementById('btn-save').style.display='inline-block';
+    document.getElementById('btn-sched').style.display='inline-block';document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
-
 async function saveSchedule(){
   const mp=document.getElementById('pkg-mapel').value.trim(),tg=document.getElementById('pkg-tgl').value,tk=document.getElementById('pkg-token').value.trim().toUpperCase();
   if(!mp||!tg||!tk||!qList.length)return alert('Lengkapi Mata Pelajaran, Tanggal Ujian, dan Token sebelum menyimpan ke jadwal!');
@@ -214,11 +206,43 @@ async function saveSchedule(){
     document.getElementById('f-soal').value='';document.getElementById('f-kunci').value='';muatSemua();
   }catch(e){alert('Gagal simpan jadwal: '+e.message);}
 }
-
 async function activatePkg(id){
   const p=pkgData.find(function(x){return x.id===id;});if(!p)return;
   if(!confirm('Aktifkan ujian "'+p.subject_name+'" (Token: '+p.token+') sekarang? Soal aktif sebelumnya akan diganti dengan '+p.questions_data.length+' soal ini.'))return;
   try{
-    await sb('/questions?id=neq.0',{m:'DELETE'});
-    await sb('/questions',{m:'POST',b:p.questions_data});
+    await sb('/questions?id=neq.0',{m:'DELETE'});await sb('/questions',{m:'POST',b:p.questions_data});
     await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:p.subject_name,token:p.token,duration_minutes:p.duration_minutes,is_active:true}});
+    if(confirm('Apakah status & nilai ujian seluruh siswa ingin di-reset (mulai dari 0) untuk mata pelajaran baru ini?'))await resetAll(true);
+    alert('✓ Ujian "'+p.subject_name+'" sekarang AKTIF dan siap dikerjakan siswa!');muatSemua();
+  }catch(e){alert('Gagal mengaktifkan: '+e.message);}
+}
+async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
+async function uploadQ(){
+  if(!qList.length)return;
+  try{
+    await sb('/questions?id=neq.0',{m:'DELETE'});
+    const pay=qList.map(function(q){return{question_text:q.q,option_a:q.a,option_b:q.b,option_c:q.c,option_d:q.d,correct_option:q.ans,points:q.pts};});
+    await sb('/questions',{m:'POST',b:pay});
+    alert('✓ Sukses! '+pay.length+' soal langsung aktif.');document.getElementById('prev-area').style.display='none';document.getElementById('btn-save').style.display='none';document.getElementById('btn-sched').style.display='none';muatSemua();
+  }catch(e){alert('Gagal simpan: '+e.message);}
+}
+async function uploadSiswa(){
+  const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa terlebih dahulu!');
+  try{
+    if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
+    const wb=XLSX.read(await fi.files.item(0).arrayBuffer(),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const list=[];
+    rows.forEach(function(r){if(!r||r.length<2)return;const nm=String(r.at(0)||'').trim(),kl=String(r.at(1)||'').trim();if(!nm||!kl||nm.toLowerCase().includes('nama'))return;list.push({full_name:nm,class_name:kl});});
+    if(!list.length)return alert('Data siswa tidak terbaca. Pastikan Kolom A = Nama Lengkap dan Kolom B = Kelas.');
+    if(document.getElementById('rep-s').checked){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'DELETE'});}
+    await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
+  }catch(e){alert('Gagal unggah siswa: '+e.message);}
+}
+async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});muatSemua();}}
+async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});muatSemua();}}
+async function resetAll(silent){if(!silent&&!confirm('Reset semua data ujian siswa?'))return;await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});if(!silent){alert('✓ Semua siswa di-reset!');muatSemua();}}
+function exportCSV(){let csv='Nama Lengkap,Kelas,Status,Nilai'+NL;stData.forEach(function(s){csv+='"'+s.full_name+'","'+s.class_name+'","'+s.exam_status+'",'+s.score+NL;});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Rekap_Nilai.csv';a.click();}
+muatSemua();
+</script>
+</body>
+</html>
