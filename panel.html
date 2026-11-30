@@ -108,9 +108,47 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 </div>
 </div>
 
-<div class="card" style="padding:0;overflow-x:auto">
-<table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status Ujian</th><th>Kunci Perangkat</th><th>Nilai</th><th style="text-align:right">Tindakan Admin</th></tr></thead>
-<tbody id="st-table"></tbody></table>
+<div class="card" style="border-left:4px solid #16a34a">
+  <div class="flex" style="margin-bottom:14px">
+    <div>
+      <h2 style="margin:0;font-size:17px;color:#15803d">4. Monitoring Ujian Realtime (Live TKA)</h2>
+      <p id="live-info" style="margin:3px 0 0;font-size:12px;color:#6b7280">Pembaruan otomatis setiap 5 detik aktif</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="fil-kelas" onchange="renderSiswaTable()" style="width:auto;padding:7px 12px;font-size:13px"><option value="">Semua Kelas</option></select>
+      <select id="fil-status" onchange="renderSiswaTable()" style="width:auto;padding:7px 12px;font-size:13px">
+        <option value="">Semua Status</option>
+        <option value="mengerjakan">Sedang Mengerjakan</option>
+        <option value="selesai">Sudah Selesai</option>
+        <option value="belum_mulai">Belum Login</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#15803d;cursor:pointer;margin:0">
+        <input type="checkbox" id="auto-live" checked> 🔴 Live Auto-Refresh
+      </label>
+    </div>
+  </div>
+  <div class="grid4" style="margin-bottom:16px">
+    <div style="background:#eff6ff;padding:12px 16px;border-radius:8px;border:1px solid #bfdbfe">
+      <div style="font-size:11px;font-weight:700;color:#1d4ed8">TOTAL PESERTA</div>
+      <div id="stat-total" style="font-size:24px;font-weight:700;color:#1e3a8a">0</div>
+    </div>
+    <div style="background:#fefce8;padding:12px 16px;border-radius:8px;border:1px solid #fde047">
+      <div style="font-size:11px;font-weight:700;color:#a16207">SEDANG MENGERJAKAN</div>
+      <div id="stat-aktif" style="font-size:24px;font-weight:700;color:#854d0e">0</div>
+    </div>
+    <div style="background:#f0fdf4;padding:12px 16px;border-radius:8px;border:1px solid #bbf7d0">
+      <div style="font-size:11px;font-weight:700;color:#15803d">SUDAH SELESAI</div>
+      <div id="stat-selesai" style="font-size:24px;font-weight:700;color:#166534">0</div>
+    </div>
+    <div style="background:#f9fafb;padding:12px 16px;border-radius:8px;border:1px solid #e5e7eb">
+      <div style="font-size:11px;font-weight:700;color:#4b5563">BELUM LOGIN</div>
+      <div id="stat-belum" style="font-size:24px;font-weight:700;color:#374151">0</div>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Progres Jawaban</th><th>Perangkat</th><th>Nilai</th><th style="text-align:right">Tindakan Admin</th></tr></thead>
+    <tbody id="st-table"></tbody></table>
+  </div>
 </div></div>
 
 <div id="modal-kartu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
