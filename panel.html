@@ -64,7 +64,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 </div></div>
 <button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan Aktif</button>
 </div>
-
 <div class="card" style="border-left:4px solid #7c3aed">
 <div class="flex" style="margin-bottom:12px">
 <div><h2 style="margin:0;font-size:17px;color:#5b21b6">1. Siapkan Bank Soal & Jadwal (Bisa untuk 1 Minggu+)</h2>
@@ -158,14 +157,12 @@ function downloadQR(){
   if(!url)return alert('Gambar QR belum siap.');
   const a=document.createElement('a');a.href=url;a.download='QR_Ujian_CBT.png';a.click();
 }
-
 async function sb(p,o){
   o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET'};
   if(o.b){opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};opt.body=JSON.stringify(o.b);}
   const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
   const t=await r.text();return t?JSON.parse(t):null;
 }
-
 async function muatSemua(){
   const el=document.getElementById('status-db');el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
   try{
@@ -262,12 +259,12 @@ async function saveSchedule(){
 }
 async function activatePkg(id){
   const p=pkgData.find(function(x){return x.id===id;});if(!p)return;
-  if(!confirm('Aktifkan ujian "'+p.subject_name+'" (Token: '+p.token+') sekarang? Soal aktif sebelumnya akan diganti dengan '+p.questions_data.length+' soal ini.'))return;
+  if(!confirm('Aktifkan ujian "'+p.subject_name+'" (Token: '+p.token+') sekarang?'))return;
   try{
     await sb('/questions?id=neq.0',{m:'DELETE'});await sb('/questions',{m:'POST',b:p.questions_data});
     await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:p.subject_name,token:p.token,duration_minutes:p.duration_minutes,is_active:true}});
-    if(confirm('Apakah status & nilai ujian seluruh siswa ingin di-reset (mulai dari 0) untuk mata pelajaran baru ini?'))await resetAll(true);
-    alert('✓ Ujian "'+p.subject_name+'" sekarang AKTIF dan siap dikerjakan siswa!');muatSemua();
+    if(confirm('Reset nilai seluruh siswa ke 0 untuk mapel baru ini?'))await resetAll(true);
+    alert('✓ Ujian "'+p.subject_name+'" sekarang AKTIF!');muatSemua();
   }catch(e){alert('Gagal mengaktifkan: '+e.message);}
 }
 async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
@@ -281,36 +278,39 @@ async function uploadQ(){
   }catch(e){alert('Gagal simpan: '+e.message);}
 }
 async function uploadSiswa(){
-  const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa terlebih dahulu!');
+  const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa!');
   try{
     if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
     const wb=XLSX.read(await fi.files.item(0).arrayBuffer(),{type:'array'});
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const list=[];
     rows.forEach(function(r){if(!r||r.length<2)return;const nm=String(r.at(0)||'').trim(),kl=String(r.at(1)||'').trim();if(!nm||!kl||nm.toLowerCase().includes('nama'))return;list.push({full_name:nm,class_name:kl});});
-    if(!list.length)return alert('Data siswa tidak terbaca. Pastikan Kolom A = Nama Lengkap dan Kolom B = Kelas.');
+    if(!list.length)return alert('Data siswa tidak terbaca.');
     if(document.getElementById('rep-s').checked){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'DELETE'});}
     await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
   }catch(e){alert('Gagal unggah siswa: '+e.message);}
 }
 function openKartuModal(){
-  if(!stData.length)return alert('Data siswa masih kosong. Unggah data siswa terlebih dahulu!');
+  if(!stData.length)return alert('Data siswa masih kosong!');
   const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
   document.getElementById('k-kelas').innerHTML='<option value="">-- Semua Kelas ('+stData.length+' Siswa) --</option>'+kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
   document.getElementById('modal-kartu').style.display='block';
 }
 function printKartuUjian(){
-  const sek=document.getElementById('k-sekolah').value||'SEKOLAH / MADRASAH';
-  const keg=document.getElementById('k-kegiatan').value||'UJIAN BERBASIS KOMPUTER';
+  const sek=document.getElementById('k-sekolah').value||'SEKOLAH';
+  const keg=document.getElementById('k-kegiatan').value||'UJIAN CBT';
   const tap=document.getElementById('k-tapel').value||'2026/2027';
   const pilKelas=document.getElementById('k-kelas').value;
   const tok=document.getElementById('set-token').value||'-';
   const cEl=document.querySelector('#qr-canvas canvas'),iEl=document.querySelector('#qr-canvas img');
   const qrSrc=cEl?cEl.toDataURL('image/png'):(iEl?iEl.src:'');
   const list=pilKelas?stData.filter(function(s){return s.class_name===pilKelas;}):stData;
-  if(!list.length)return alert('Tidak ada siswa di kelas tersebut.');
+  if(!list.length)return alert('Tidak ada siswa.');
   const w=window.open('','_blank');
-  const cardsHtml=list.map(function(s,idx){
-    const noPes='CBT-'+String(idx+1).padStart(3,'0');
-    return '<div class="kartu"><div class="kop"><b>'+sek+'</b><br><span>'+keg+' • TP '+tap+'</span></div>'+
-      '<div class="isi"><div class="biodata"><div><small>No. Peserta:</small><br><b>'+noPes+'</b></div>'+
-      '<div><small>Nama Siswa:</small><br><b>'+s.full_name+'</b></div>'+
+  const d=w.document;
+  d.open();
+  d.write('<html><head><title>Kartu Ujian</title><style>');
+  d.write('body{font-family:Arial,sans-serif;margin:8mm}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}');
+  d.write('.kartu{border:1.5px solid #1e3a8a;border-radius:8px;padding:10px;page-break-inside:avoid}');
+  d.write('.kop{text-align:center;border-bottom:1.5px solid #1e3a8a;padding-bottom:5px;margin-bottom:7px;color:#1e3a8a}');
+  d.write('.isi{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}');
+  d.write('.tok{background:#fef08a;padding:1px 6px;border-radius:4px;font-weight:700}');
