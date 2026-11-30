@@ -141,33 +141,6 @@ async function readXlsx(f){
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
-function parseQ(raw){
-  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
-  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
-  const qs=[];let cur=null,opt=null,lastN=0;
-  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
-  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
-  for(let i=0;i<lines.length;i++){
-    const ln=lines.at(i);
-    if(ln==='E'||ln==='e')continue;
-    const qm=ln.match(qr),om=ln.match(or);
-    const num=qm?parseInt(qm.at(1)):0;
-    const isNextSeq=(num===lastN+1)||(num>lastN&&num<=lastN+3&&(!opt||(cur&&cur.b!=='')));
-    if(qm && isNextSeq && (!cur || cur.b!=='' || cur.a!=='')){
-      if(cur)qs.push(cur);
-      cur={n:num,q:qm.at(2).trim(),a:'',b:'',c:'',d:'',e:''};
-      lastN=num;opt=null;
-    }else if(om && cur){
-      opt=om.at(1).toLowerCase();
-      cur[opt]=om.at(2).trim();
-    }else if(cur){
-      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
-      else cur.q=(cur.q+' '+ln).trim();
-    }
-  }
-  if(cur)qs.push(cur);
-  return qs.filter(function(x){return x.q!==''&&(x.a!==''||x.b!=='');});
-}
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
@@ -190,6 +163,32 @@ async function processFiles(){
     }).join('');
     document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
+}
+  function parseQ(raw){
+  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
+  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
+  const qs=[];let cur=null,opt=null,lastN=0;
+  const qr=new RegExp('^(\\d+)[\\.\\)]?\\s*(.*)$');
+  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
+  for(let i=0;i<lines.length;i++){
+    const ln=lines.at(i);
+    if(ln==='E'||ln==='e')continue;
+    const qm=ln.match(qr),om=ln.match(or);
+    const num=qm?parseInt(qm.at(1)):0;
+    if(qm && num===lastN+1 && (!cur || cur.b!=='')){
+      if(cur)qs.push(cur);
+      cur={n:num,q:qm.at(2).trim(),a:'',b:'',c:'',d:'',e:''};
+      lastN=num;opt=null;
+    }else if(om && cur){
+      opt=om.at(1).toLowerCase();
+      cur[opt]=om.at(2).trim();
+    }else if(cur){
+      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
+      else cur.q=(cur.q+' '+ln).trim();
+    }
+  }
+  if(cur)qs.push(cur);
+  return qs.filter(function(x){return x.q!==''&&(x.a!==''||x.b!=='');});
 }
   async function uploadQ(){
   if(!qList.length)return;
