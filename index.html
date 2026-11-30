@@ -55,16 +55,15 @@ button{width:100%;padding:13px;border:none;border-radius:8px;font-weight:700;fon
   <button type="button" id="btn-finish" class="b-grn" style="display:none" onclick="selesaiUjian(false)">✓ Kumpulkan & Selesai Ujian</button>
   <div id="nav-grid" class="nav-grid"></div>
 </div>
-
 <div id="view-done" class="box login-box" style="display:none;text-align:center">
   <div style="font-size:48px">✅</div>
   <h2>Ujian Telah Selesai!</h2>
-  <p id="done-name" style="color:#4b5563;font-size:14px"></p>
-  <div style="background:#eff6ff;padding:16px;border-radius:10px;margin:16px 0">
-    <div style="font-size:12px;color:#1d4ed8;font-weight:700">NILAI AKHIR ANDA</div>
-    <div id="done-score" style="font-size:36px;font-weight:700;color:#1e3a8a">0</div>
+  <p id="done-name" style="color:#1e3a8a;font-weight:700;font-size:15px;margin:8px 0"></p>
+  <div style="background:#f0fdf4;border:1px solid #bbf7d0;padding:16px;border-radius:10px;margin:16px 0;color:#15803d;font-size:14px;line-height:1.5">
+    <b>Jawaban Anda telah berhasil dikirim dan tersimpan di server.</b><br>
+    Hasil nilai ujian akan direkap dan diumumkan oleh Guru / Panitia Ujian.
   </div>
-  <p style="font-size:12px;color:#6b7280">Jawaban Anda sudah tersimpan otomatis di server. Silakan tutup aplikasi ujian.</p>
+  <p style="font-size:12px;color:#6b7280">Silakan keluar dari aplikasi Exam Browser dengan tertib.</p>
 </div>
 <script>
 const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
