@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v11)</title>
+<title>Panel Admin Ujian (v12)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -30,7 +30,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v11)</h1>
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v12)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
@@ -48,8 +48,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan</button>
 </div>
 
-<div class="card" style="padding:0;overflow-x:auto">
-<table><thead><tr><th>Nama Siswa</th>
+<div class="card" style="border-left:4px solid #7c3aed">
 <div class="flex" style="margin-bottom:12px">
 <div><h2 style="margin:0;font-size:17px;color:#5b21b6">Unggah Bank Soal (Word / PDF + Kunci Excel)</h2>
 <p style="margin:3px 0 0;font-size:12px;color:#6b7280">Pilih berkas soal (.docx / .docm / .pdf) dan Excel kunci jawaban (.xlsx / .xls).</p></div>
@@ -67,6 +66,19 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div id="prev-area" class="prev" style="display:none"></div>
 </div>
 
+<div class="card" style="border-left:4px solid #2563eb">
+<div class="flex" style="margin-bottom:10px">
+<div><h2 style="margin:0;font-size:17px;color:#1d4ed8">Unggah Data Siswa (Excel)</h2>
+<p style="margin:3px 0 0;font-size:12px;color:#6b7280">Format Excel (.xlsx / .xls): Kolom A = Nama Lengkap, Kolom B = Kelas.</p></div>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<input type="file" id="f-siswa" accept=".xlsx,.xls" style="max-width:320px">
+<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0">
+<input type="checkbox" id="rep-s"> Hapus data siswa lama</label>
+<button type="button" class="b-blue" onclick="uploadSiswa()">⬆ Unggah & Simpan Siswa</button>
+</div>
+</div>
+
 <div class="card" style="padding:0;overflow-x:auto">
 <table><thead><tr><th>Nama Siswa</th><th>Kelas</th><th>Status Ujian</th><th>Kunci Perangkat</th><th>Nilai</th><th style="text-align:right">Tindakan Admin</th></tr></thead>
 <tbody id="st-table"></tbody></table>
@@ -80,32 +92,20 @@ const NL=String.fromCharCode(10);
 let stData=[],qList=[];
 
 async function sb(p,o){
-  o=o||{};
-  const sep=p.indexOf('?')!==-1?'&':'?';
-  const url=API+p+sep+'apikey='+KEY;
-  const opt={method:o.m||'GET'};
-  if(o.b){
-    opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};
-    opt.body=JSON.stringify(o.b);
-  }
-  const r=await fetch(url,opt);
-  if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
+  o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET'};
+  if(o.b){opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};opt.body=JSON.stringify(o.b);}
+  const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
   const t=await r.text();return t?JSON.parse(t):null;
 }
 
 async function muatSemua(){
-  const el=document.getElementById('status-db');
-  el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
+  const el=document.getElementById('status-db');el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
   try{
-    const s=await sb('/exam_settings?id=eq.1&select=*');
-    const d=s.at(0);
+    const s=await sb('/exam_settings?id=eq.1&select=*');const d=s.at(0);
     el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';
-    document.getElementById('set-title').value=d.title;
-    document.getElementById('set-token').value=d.token;
-    document.getElementById('set-duration').value=d.duration_minutes;
-    document.getElementById('set-active').value=String(d.is_active);
-    const ql=await sb('/questions?select=id');
-    document.getElementById('q-count').innerText='Total Soal Aktif: '+(ql?ql.length:0)+' Butir';
+    document.getElementById('set-title').value=d.title;document.getElementById('set-token').value=d.token;
+    document.getElementById('set-duration').value=d.duration_minutes;document.getElementById('set-active').value=String(d.is_active);
+    const ql=await sb('/questions?select=id');document.getElementById('q-count').innerText='Total Soal Aktif: '+(ql?ql.length:0)+' Butir';
     stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||[];
     document.getElementById('st-table').innerHTML=stData.map(function(x){
       const b=x.exam_status==='selesai'?'<span class="badge bg-g">Selesai</span>':x.exam_status==='mengerjakan'?'<span class="badge bg-y">Mengerjakan</span>':'<span class="badge bg-gr">Belum Mulai</span>';
@@ -122,10 +122,8 @@ async function saveSettings(){
     alert('✓ Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
-async function readDocx(f){
-  if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');
-  return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
-}
+
+async function readDocx(f){if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
 async function readPdf(f){
   if(typeof pdfjsLib==='undefined')await loadLib(JSD+'pdfjs-dist@3.11.174/build/pdf.min.js');
   pdfjsLib.GlobalWorkerOptions.workerSrc=JSD+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';
@@ -142,21 +140,37 @@ async function readXlsx(f){
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
+
+function parseQ(raw){
+  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
+  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
+  const qs=[];let cur=null,opt=null,lastN=0;
+  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
+  for(let i=0;i<lines.length;i++){
+    const ln=lines.at(i);if(ln==='E'||ln==='e')continue;
+    const nxt=lastN+1,headRe=new RegExp('^'+nxt+'(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
+    const qm=ln.match(headRe),om=ln.match(or);
+    if(qm && (!cur || cur.b!=='')){
+      let qTxt=qm.at(1).trim();
+      if(!qTxt && cur && cur.d){const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}}
+      if(cur)qs.push(cur);
+      cur={n:nxt,q:qTxt||'(Soal No. '+nxt+')',a:'',b:'',c:'',d:'',e:''};lastN=nxt;opt=null;
+    }else if(om && cur){opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();}
+    else if(cur){if(opt)cur[opt]=(cur[opt]+' '+ln).trim();else cur.q=(cur.q+' '+ln).trim();}
+  }
+  if(cur)qs.push(cur);return qs.filter(function(x){return x.a!==''||x.b!=='';});
+}
+
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
   const sf=fi.files.item(0),kf=ki.files.item(0),fn=sf.name.toLowerCase();
   try{
-    let raw='';
-    if(fn.endsWith('.docx')||fn.endsWith('.docm'))raw=await readDocx(sf);
-    else if(fn.endsWith('.pdf'))raw=await readPdf(sf);
-    else return alert('Format harus .docx, .docm, atau .pdf');
-    const ex=parseQ(raw),km=await readXlsx(kf);
-    if(!ex.length)return alert('Format soal tidak dikenali.');
+    let raw='';if(fn.endsWith('.docx')||fn.endsWith('.docm'))raw=await readDocx(sf);else if(fn.endsWith('.pdf'))raw=await readPdf(sf);else return alert('Format harus .docx, .docm, atau .pdf');
+    const ex=parseQ(raw),km=await readXlsx(kf);if(!ex.length)return alert('Format soal tidak dikenali.');
     const dp=parseFloat((100/ex.length).toFixed(2));
     qList=ex.map(function(q){const k=km[q.n]||{a:'A',p:dp};return{n:q.n,q:q.q,a:q.a||'-',b:q.b||'-',c:q.c||'-',d:q.d||'-',ans:k.a,pts:k.p!==null?k.p:dp,hk:!!km[q.n]};});
-    const ada=qList.map(function(x){return x.n;});
-    const hilang=[];for(let n=1;n<=50;n++){if(!ada.includes(n))hilang.push(n);}
+    const ada=qList.map(function(x){return x.n;}),hilang=[];for(let n=1;n<=50;n++){if(!ada.includes(n))hilang.push(n);}
     const infoHilang=hilang.length?' <span style="color:#dc2626">(Nomor belum terbaca: '+hilang.join(', ')+')</span>':'';
     const pv=document.getElementById('prev-area');pv.style.display='block';
     pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:'+infoHilang+'</div>'+qList.map(function(q){
@@ -165,37 +179,7 @@ async function processFiles(){
     document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
- function parseQ(raw){
-  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
-  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
-  const qs=[];let cur=null,opt=null,lastN=0;
-  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
-  for(let i=0;i<lines.length;i++){
-    const ln=lines.at(i);
-    if(ln==='E'||ln==='e')continue;
-    const nxt=lastN+1;
-    const headRe=new RegExp('^'+nxt+'(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
-    const qm=ln.match(headRe),om=ln.match(or);
-    if(qm && (!cur || cur.b!=='')){
-      let qTxt=qm.at(1).trim();
-      if(!qTxt && cur && cur.d){
-        const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);
-        if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}
-      }
-      if(cur)qs.push(cur);
-      cur={n:nxt,q:qTxt||'(Soal No. '+nxt+')',a:'',b:'',c:'',d:'',e:''};
-      lastN=nxt;opt=null;
-    }else if(om && cur){
-      opt=om.at(1).toLowerCase();
-      cur[opt]=om.at(2).trim();
-    }else if(cur){
-      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
-      else cur.q=(cur.q+' '+ln).trim();
-    }
-  }
-  if(cur)qs.push(cur);
-  return qs.filter(function(x){return x.a!==''||x.b!=='';});
-}
+
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -205,11 +189,20 @@ async function uploadQ(){
     alert('✓ Sukses! '+pay.length+' soal disimpan.');document.getElementById('prev-area').style.display='none';document.getElementById('btn-save').style.display='none';muatSemua();
   }catch(e){alert('Gagal simpan: '+e.message);}
 }
+
+async function uploadSiswa(){
+  const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa terlebih dahulu!');
+  try{
+    if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
+    const wb=XLSX.read(await fi.files.item(0).arrayBuffer(),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const list=[];
+    rows.forEach(function(r){if(!r||r.length<2)return;const nm=String(r.at(0)||'').trim(),kl=String(r.at(1)||'').trim();if(!nm||!kl||nm.toLowerCase().includes('nama'))return;list.push({full_name:nm,class_name:kl});});
+    if(!list.length)return alert('Data siswa tidak terbaca. Pastikan Kolom A = Nama Lengkap dan Kolom B = Kelas.');
+    if(document.getElementById('rep-s').checked){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'DELETE'});}
+    await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
+  }catch(e){alert('Gagal unggah siswa: '+e.message);}
+}
+
 async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});muatSemua();}}
 async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});muatSemua();}}
 async function resetAll(){if(confirm('Reset semua data ujian siswa?')){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});alert('✓ Semua siswa di-reset!');muatSemua();}}
-function exportCSV(){let csv='Nama Lengkap,Kelas,Status,Nilai'+NL;stData.forEach(function(s){csv+='"'+s.full_name+'","'+s.class_name+'","'+s.exam_status+'",'+s.score+NL;});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Rekap_Nilai.csv';a.click();}
-muatSemua();
-</script>
-</body>
-</html>
