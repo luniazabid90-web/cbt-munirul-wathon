@@ -70,6 +70,13 @@ const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 let cfg=null,allSiswa=[],curSiswa=null,qs=[],ansMap={},curIdx=0,timerInt=null,warnCount=0;
 
+async function sb(p,o){
+  o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET',keepalive:true};
+  if(o.b){opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};opt.body=JSON.stringify(o.b);}
+  const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+
 function seededShuffle(arr,seedStr){
   const list=arr.slice();let h=2166136261;
   for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619);}
@@ -80,11 +87,10 @@ function seededShuffle(arr,seedStr){
   return list;
 }
 
-async function sb(p,o){
-  o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET'};
-  if(o.b){opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};opt.body=JSON.stringify(o.b);}
-  const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
-  const t=await r.text();return t?JSON.parse(t):null;
+function hitungSkorSekarang(){
+  let total=0;
+  qs.forEach(function(q){if(ansMap[q.id]===q.correct_option)total+=parseFloat(q.points||0);});
+  return Math.round(total*100)/100;
 }
 
 async function init(){
@@ -166,10 +172,12 @@ function renderQ(){
 
 async function pilih(qid,origOpt){
   ansMap[qid]=origOpt;renderQ();
+  const skorSementara=hitungSkorSekarang();
   try{
     const cek=await sb('/student_answers?student_id=eq.'+curSiswa.id+'&question_id=eq.'+qid+'&select=id');
     if(cek&&cek.length)await sb('/student_answers?id=eq.'+cek.at(0).id,{m:'PATCH',b:{selected_option:origOpt}});
     else await sb('/student_answers',{m:'POST',b:{student_id:curSiswa.id,question_id:qid,selected_option:origOpt}});
+    await sb('/students?id=eq.'+curSiswa.id,{m:'PATCH',b:{score:skorSementara}});
   }catch(e){}
 }
 
@@ -179,21 +187,43 @@ function goQ(i){curIdx=i;renderQ();}
 async function selesaiUjian(auto){
   if(!auto&&!confirm('Yakin ingin mengumpulkan jawaban dan mengakhiri ujian?'))return;
   clearInterval(timerInt);
-  let total=0;
-  qs.forEach(function(q){if(ansMap[q.id]===q.correct_option)total+=parseFloat(q.points||0);});
-  const finalScore=Math.round(total*100)/100;
+  const finalScore=hitungSkorSekarang();
   try{
     await sb('/students?id=eq.'+curSiswa.id,{m:'PATCH',b:{exam_status:'selesai',is_logged_in:false,finished_at:new Date().toISOString(),score:finalScore}});
-    document.getElementById('view-exam').style.display='none';document.getElementById('view-done').style.display='block';
-    document.getElementById('done-name').innerText=curSiswa.full_name+' ('+curSiswa.class_name+')';
-  }catch(e){alert('Gagal menyimpan jawaban: '+e.message);}
+  }catch(e){
+    if(!auto)return alert('Gagal menyimpan jawaban: '+e.message);
+  }
+  document.getElementById('view-exam').style.display='none';
+  document.getElementById('view-done').style.display='block';
+  document.getElementById('done-name').innerText=curSiswa.full_name+' ('+curSiswa.class_name+')';
+}
+
+function bunyikanSirine(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='sawtooth';gain.gain.setValueAtTime(1.0,ctx.currentTime);
+    osc.connect(gain);gain.connect(ctx.destination);
+    const now=ctx.currentTime;
+    for(let i=0;i<6;i++){
+      osc.frequency.setValueAtTime(950,now+(i*0.4));
+      osc.frequency.linearRampToValueAtTime(1450,now+(i*0.4)+0.2);
+    }
+    osc.start(now);osc.stop(now+2.4);
+  }catch(e){}
 }
 
 document.addEventListener('visibilitychange',function(){
   if(document.hidden&&curSiswa&&document.getElementById('view-exam').style.display==='block'){
     warnCount++;
-    if(warnCount>=3){alert('Anda keluar dari layar ujian 3 kali. Ujian otomatis dikumpulkan!');selesaiUjian(true);}
-    else alert('PERINGATAN ('+warnCount+'/3): Dilarang keluar dari aplikasi ujian!');
+    bunyikanSirine();
+    if(navigator.vibrate)navigator.vibrate([500,200,500,200,800]);
+    if(warnCount>=3){
+      selesaiUjian(true);
+      setTimeout(function(){alert('SIRINE PELANGGARAN! Anda keluar dari layar ujian 3 kali. Ujian otomatis dikumpulkan!');},300);
+    }else{
+      alert('🚨 PERINGATAN KERAS ('+warnCount+'/3): Dilarang pindah layar atau membuka aplikasi lain!');
+    }
   }
 });
 
