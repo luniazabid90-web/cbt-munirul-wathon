@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v16)</title>
+<title>Panel Admin Ujian (v17)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -32,11 +32,11 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v16)</h1>
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v17)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
-<button type="button" class="b-purp" onclick="openKartuModal()">🪪 Cetak Kartu Ujian</button>
+<button type="button" class="b-purp" onclick="openKartuModal()">🪪 Cetak Kartu & Meja</button>
 <button type="button" class="b-grn" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
 <button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll(false)">⚠ Atur Ulang Semua Siswa</button>
 </div></div>
@@ -207,15 +207,51 @@ async function sb(p,o){
   const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status+': '+(await r.text()));
   const t=await r.text();return t?JSON.parse(t):null;
 }
+function renderSiswaTable(){
+  const fk=document.getElementById('fil-kelas').value;
+  const fs=document.getElementById('fil-status').value;
+  const filtered=stData.filter(function(x){return (!fk||x.class_name===fk)&&(!fs||x.exam_status===fs);});
+  document.getElementById('st-table').innerHTML=filtered.map(function(x){
+    const b=x.exam_status==='selesai'?'<span class="badge bg-g">Selesai</span>':x.exam_status==='mengerjakan'?'<span class="badge bg-y">Mengerjakan</span>':'<span class="badge bg-gr">Belum Mulai</span>';
+    return '<tr><td><b>'+x.full_name+'</b></td><td>'+x.class_name+'</td><td>'+b+'</td>'+
+      '<td>'+(x.is_logged_in?'🔒 Terkunci':'🔓 Bebas')+'</td><td style="color:#1d4ed8;font-weight:700">'+x.score+'</td><td style="text-align:right">'+
+      '<button type="button" class="b-org" onclick="rstLog(\''+x.id+'\')">🔓 Buka Kunci</button> '+
+      '<button type="button" class="b-red" onclick="rstUji(\''+x.id+'\')">↻ Ulangi</button></td></tr>';
+  }).join('');
+}
+async function refreshLive(silent){
+  const el=document.getElementById('status-db');
+  if(!silent){el.style.color='#d97706';el.innerText='Menghubungkan ke database...';}
+  try{
+    const ql=await sb('/questions?select=id');
+    document.getElementById('q-count').innerText='Soal Aktif: '+(ql?ql.length:0)+' Butir';
+    stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||[];
+    let cAktif=0,cSelesai=0,cBelum=0;const kUnik=[];
+    stData.forEach(function(x){
+      if(x.exam_status==='mengerjakan')cAktif++;
+      else if(x.exam_status==='selesai')cSelesai++;
+      else cBelum++;
+      if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);
+    });
+    document.getElementById('stat-total').innerText=stData.length;
+    document.getElementById('stat-aktif').innerText=cAktif;
+    document.getElementById('stat-selesai').innerText=cSelesai;
+    document.getElementById('stat-belum').innerText=cBelum;
+    const fkEl=document.getElementById('fil-kelas'),curFk=fkEl.value;
+    fkEl.innerHTML='<option value="">Semua Kelas ('+stData.length+')</option>'+kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
+    fkEl.value=curFk;
+    renderSiswaTable();
+    const jam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    document.getElementById('live-info').innerText='Terakhir diperbarui otomatis pukul '+jam+' WIB';
+    if(!silent){el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';}
+  }catch(e){if(!silent){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}}
+}
 async function muatSemua(){
-  const el=document.getElementById('status-db');el.style.color='#d97706';el.innerText='Menghubungkan ke database...';
   try{
     const s=await sb('/exam_settings?id=eq.1&select=*');const d=s.at(0);
-    el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';
     document.getElementById('set-title').value=d.title;document.getElementById('set-token').value=d.token;
     document.getElementById('set-duration').value=d.duration_minutes;document.getElementById('set-active').value=String(d.is_active);
     initQR(d.title,d.token);
-    const ql=await sb('/questions?select=id');document.getElementById('q-count').innerText='Soal Aktif: '+(ql?ql.length:0)+' Butir';
     pkgData=(await sb('/exam_packages?select=*&order=exam_date.asc,start_time.asc'))||[];
     document.getElementById('pkg-table').innerHTML=pkgData.length?pkgData.map(function(p){
       return '<tr><td><b>'+p.exam_date+'</b><br><span style="font-size:12px;color:#6b7280">'+p.start_time+' - '+p.end_time+' WIB</span></td>'+
@@ -225,16 +261,11 @@ async function muatSemua(){
       '<td style="text-align:right"><button type="button" class="b-grn" style="padding:6px 12px;font-size:12px" onclick="activatePkg('+p.id+')">▶ Aktifkan Sekarang</button> '+
       '<button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
     }).join(''):'<tr><td colspan="5" style="text-align:center;color:#6b7280">Belum ada jadwal ujian tersimpan.</td></tr>';
-    stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||[];
-    document.getElementById('st-table').innerHTML=stData.map(function(x){
-      const b=x.exam_status==='selesai'?'<span class="badge bg-g">Selesai</span>':x.exam_status==='mengerjakan'?'<span class="badge bg-y">Mengerjakan</span>':'<span class="badge bg-gr">Belum Mulai</span>';
-      return '<tr><td><b>'+x.full_name+'</b></td><td>'+x.class_name+'</td><td>'+b+'</td><td>'+(x.is_logged_in?'🔒 Terkunci':'🔓 Bebas')+'</td><td style="color:#1d4ed8;font-weight:700">'+x.score+'</td><td style="text-align:right">'+
-      '<button type="button" class="b-org" onclick="rstLog(\''+x.id+'\')">🔓 Buka Kunci</button> '+
-      '<button type="button" class="b-red" onclick="rstUji(\''+x.id+'\')">↻ Ulangi</button></td></tr>';
-    }).join('');
-  }catch(e){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
+    await refreshLive(false);
+  }catch(e){const el=document.getElementById('status-db');el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
 }
 muatSemua();
+setInterval(function(){if(document.getElementById('auto-live')&&document.getElementById('auto-live').checked)refreshLive(true);},5000);
 </script>
 <script>
 async function saveSettings(){
@@ -364,9 +395,9 @@ async function printKartuUjian(){
   d.body.appendChild(g);
   setTimeout(function(){w.print();},400);
 }
-async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});muatSemua();}}
-async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});muatSemua();}}
-async function resetAll(silent){if(!silent&&!confirm('Reset semua data ujian siswa?'))return;await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});if(!silent){alert('✓ Semua siswa di-reset!');muatSemua();}}
+async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});refreshLive(false);}}
+async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});refreshLive(false);}}
+async function resetAll(silent){if(!silent&&!confirm('Reset semua data ujian siswa?'))return;await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});if(!silent){alert('✓ Semua siswa di-reset!');refreshLive(false);}}
 function exportCSV(){let csv='Nama Lengkap,Kelas,Status,Nilai'+NL;stData.forEach(function(s){csv+='"'+s.full_name+'","'+s.class_name+'","'+s.exam_status+'",'+s.score+NL;});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Rekap_Nilai.csv';a.click();}
 </script>
 </body>
