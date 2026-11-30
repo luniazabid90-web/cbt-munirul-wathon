@@ -229,8 +229,8 @@ async function muatSemua(){
     document.getElementById('st-table').innerHTML=stData.map(function(x){
       const b=x.exam_status==='selesai'?'<span class="badge bg-g">Selesai</span>':x.exam_status==='mengerjakan'?'<span class="badge bg-y">Mengerjakan</span>':'<span class="badge bg-gr">Belum Mulai</span>';
       return '<tr><td><b>'+x.full_name+'</b></td><td>'+x.class_name+'</td><td>'+b+'</td><td>'+(x.is_logged_in?'🔒 Terkunci':'🔓 Bebas')+'</td><td style="color:#1d4ed8;font-weight:700">'+x.score+'</td><td style="text-align:right">'+
-      (x.is_logged_in?'<button type="button" class="b-org" onclick="rstLog(\''+x.id+'\')">Buka Kunci</button> ':'')+
-      (x.exam_status==='selesai'?'<button type="button" class="b-red" onclick="rstUji(\''+x.id+'\')">Ulangi</button>':'')+'</td></tr>';
+      '<button type="button" class="b-org" onclick="rstLog(\''+x.id+'\')">🔓 Buka Kunci</button> '+
+      '<button type="button" class="b-red" onclick="rstUji(\''+x.id+'\')">↻ Ulangi</button></td></tr>';
     }).join('');
   }catch(e){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
 }
