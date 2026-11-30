@@ -40,7 +40,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <button type="button" class="b-grn" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
 <button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll(false)">⚠ Atur Ulang Semua Siswa</button>
 </div></div>
-
 <div class="card qr-card">
   <div class="qr-box">
     <div id="qr-canvas" style="width:140px;height:140px;display:flex;align-items:center;justify-content:center"></div>
@@ -64,6 +63,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 </div></div>
 <button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan Aktif</button>
 </div>
+
 <div class="card" style="border-left:4px solid #7c3aed">
 <div class="flex" style="margin-bottom:12px">
 <div><h2 style="margin:0;font-size:17px;color:#5b21b6">1. Siapkan Bank Soal & Jadwal (Bisa untuk 1 Minggu+)</h2>
@@ -89,7 +89,6 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 </div>
 <div id="prev-area" class="prev" style="display:none"></div>
 </div>
-
 <div class="card" style="border-left:4px solid #f97316;padding:0;overflow-x:auto">
 <div style="padding:16px 20px 8px"><h2 style="margin:0;font-size:17px;color:#c2410c">2. Daftar Jadwal Ujian Tersimpan (Tinggal Klik Aktifkan Saat Hari-H)</h2></div>
 <table><thead><tr><th>Tanggal & Jam</th><th>Mata Pelajaran</th><th>Token & Durasi</th><th>Jumlah Soal</th><th style="text-align:right">Tindakan</th></tr></thead>
@@ -114,72 +113,30 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <tbody id="st-table"></tbody></table>
 </div></div>
 
-function readLogo(file){
-  return new Promise(function(ok){
-    if(!file)return ok('');
-    const fr=new FileReader();
-    fr.onload=function(){ok(fr.result);};
-    fr.onerror=function(){ok('');};
-    fr.readAsDataURL(file);
-  });
-}
-function openKartuModal(){
-  if(!stData.length)return alert('Data siswa masih kosong!');
-  const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
-  document.getElementById('k-kelas').innerHTML='<option value="">-- Semua Kelas ('+stData.length+' Siswa) --</option>'+kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
-  document.getElementById('modal-kartu').style.display='block';
-}
-async function printKartuUjian(){
-  const jenis=document.getElementById('k-jenis').value;
-  const sek=document.getElementById('k-sekolah').value||'SEKOLAH';
-  const keg=document.getElementById('k-kegiatan').value||'UJIAN CBT';
-  const tap=document.getElementById('k-tapel').value||'2026/2027';
-  const pilKelas=document.getElementById('k-kelas').value;
-  const tok=document.getElementById('set-token').value||'-';
-  const logoFile=document.getElementById('k-logo').files.item(0);
-  const logoSrc=await readLogo(logoFile);
-  const cEl=document.querySelector('#qr-canvas canvas'),iEl=document.querySelector('#qr-canvas img');
-  const qrSrc=cEl?cEl.toDataURL('image/png'):(iEl?iEl.src:'');
-  const list=pilKelas?stData.filter(function(s){return s.class_name===pilKelas;}):stData;
-  if(!list.length)return alert('Tidak ada siswa.');
-
-  const w=window.open('','_blank'),d=w.document;
-  const st=d.createElement('style');
-  st.textContent='body{font-family:Arial,sans-serif;margin:8mm}'+
-    '.grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}'+
-    '.kartu{border:1.5px solid #1e3a8a;border-radius:8px;padding:10px;page-break-inside:avoid}'+
-    '.kop{display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:1.5px solid #1e3a8a;padding-bottom:5px;margin-bottom:7px;color:#1e3a8a;text-align:center}'+
-    '.kop img{width:34px;height:34px;object-fit:contain}'+
-    '.isi{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}'+
-    '.tok{background:#fef08a;padding:1px 6px;border-radius:4px;font-weight:700}'+
-    '.foot{margin-top:5px;border-top:1px dashed #cbd5e1;font-size:9px;text-align:center;padding-top:3px}'+
-    '.meja-box{text-align:center;padding:6px 0}'+
-    '.meja-no{font-size:28px;font-weight:900;color:#1e3a8a;letter-spacing:1px;margin:4px 0}'+
-    '.meja-nm{font-size:14px;font-weight:700;color:#111827}'+
-    '.meja-kl{font-size:12px;color:#4b5563;margin-top:2px}';
-  d.head.appendChild(st);
-
-  const g=d.createElement('div');g.className='grid';
-  g.innerHTML=list.map(function(s,i){
-    const no='CBT-'+String(i+1).padStart(3,'0');
-    const kopHtml='<div class="kop">'+(logoSrc?'<img src="'+logoSrc+'">':'')+
-      '<div><b>'+sek+'</b><br><small>'+keg+' ('+tap+')</small></div></div>';
-    if(jenis==='meja'){
-      return '<div class="kartu">'+kopHtml+
-        '<div class="meja-box"><small style="color:#6b7280;font-size:10px">NOMOR MEJA PESERTA</small>'+
-        '<div class="meja-no">'+no+'</div>'+
-        '<div class="meja-nm">'+s.full_name+'</div>'+
-        '<div class="meja-kl">Kelas: <b>'+s.class_name+'</b></div></div></div>';
-    }
-    return '<div class="kartu">'+kopHtml+
-      '<div class="isi"><div>No: <b>'+no+'</b><br>Nama: <b>'+s.full_name+'</b><br>Kelas: <b>'+s.class_name+'</b><br>Token: <span class="tok">'+tok+'</span></div>'+
-      '<div style="text-align:center">'+(qrSrc?'<img src="'+qrSrc+'" style="width:65px;height:65px">':'')+'<br><small style="font-size:8px">Scan Exambro</small></div></div>'+
-      '<div class="foot">'+STUDENT_URL+'</div></div>';
-  }).join('');
-  d.body.appendChild(g);
-  setTimeout(function(){w.print();},400);
-}
-
+<div id="modal-kartu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
+  <div class="card" style="max-width:480px;margin:30px auto">
+    <h2 style="margin:0 0 12px;font-size:18px;color:#1e3a8a">Pengaturan Kartu Peserta & Kartu Meja</h2>
+    <label class="lbl">Jenis Cetakan</label>
+    <select id="k-jenis" style="margin-bottom:10px;font-weight:700;color:#1e3a8a">
+      <option value="peserta">🪪 Kartu Peserta Ujian (Ada QR Code & Token)</option>
+      <option value="meja">🪑 Kartu Nomor Meja (Nomor Besar untuk Tempel Meja)</option>
+    </select>
+    <label class="lbl">Logo Sekolah / Madrasah (Opsional)</label>
+    <input type="file" id="k-logo" accept="image/*" style="margin-bottom:10px">
+    <label class="lbl">Nama Sekolah / Madrasah</label>
+    <input type="text" id="k-sekolah" value="MTs MUNIRUL WATHON" style="margin-bottom:10px">
+    <label class="lbl">Nama Kegiatan Ujian</label>
+    <input type="text" id="k-kegiatan" value="PENILAIAN AKHIR SEMESTER (PAS)" style="margin-bottom:10px">
+    <label class="lbl">Tahun Pelajaran</label>
+    <input type="text" id="k-tapel" value="2026 / 2027" style="margin-bottom:10px">
+    <label class="lbl">Filter Kelas</label>
+    <select id="k-kelas" style="margin-bottom:16px"><option value="">-- Semua Kelas --</option></select>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="b-lgt" onclick="document.getElementById('modal-kartu').style.display='none'">Batal</button>
+      <button type="button" class="b-grn" onclick="printKartuUjian()">🖨 Buka & Cetak (PDF)</button>
+    </div>
+  </div>
+</div>
 <script>
 const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
 function loadLib(u){return new Promise(function(ok,err){const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){err(new Error('Gagal memuat pustaka'));};document.head.appendChild(s);});}
@@ -240,6 +197,8 @@ async function muatSemua(){
   }catch(e){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
 }
 muatSemua();
+</script>
+<script>
 async function saveSettings(){
   try{
     await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:document.getElementById('set-title').value,token:document.getElementById('set-token').value.toUpperCase(),duration_minutes:parseInt(document.getElementById('set-duration').value),is_active:document.getElementById('set-active').value==='true'}});
@@ -339,30 +298,30 @@ async function uploadSiswa(){
     await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
   }catch(e){alert('Gagal unggah siswa: '+e.message);}
 }
+function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
 function openKartuModal(){
   if(!stData.length)return alert('Data siswa masih kosong!');
   const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
   document.getElementById('k-kelas').innerHTML='<option value="">-- Semua Kelas ('+stData.length+' Siswa) --</option>'+kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
   document.getElementById('modal-kartu').style.display='block';
 }
-function printKartuUjian(){
-  const sek=document.getElementById('k-sekolah').value||'SEKOLAH',keg=document.getElementById('k-kegiatan').value||'UJIAN CBT',tap=document.getElementById('k-tapel').value||'2026/2027';
+async function printKartuUjian(){
+  const jenis=document.getElementById('k-jenis').value,sek=document.getElementById('k-sekolah').value||'SEKOLAH',keg=document.getElementById('k-kegiatan').value||'UJIAN CBT',tap=document.getElementById('k-tapel').value||'2026/2027';
   const pilKelas=document.getElementById('k-kelas').value,tok=document.getElementById('set-token').value||'-';
+  const logoSrc=await readLogo(document.getElementById('k-logo').files.item(0));
   const cEl=document.querySelector('#qr-canvas canvas'),iEl=document.querySelector('#qr-canvas img');
   const qrSrc=cEl?cEl.toDataURL('image/png'):(iEl?iEl.src:'');
   const list=pilKelas?stData.filter(function(s){return s.class_name===pilKelas;}):stData;
   if(!list.length)return alert('Tidak ada siswa.');
-  const w=window.open('','_blank'),d=w.document;
-  const st=d.createElement('style');
-  st.textContent='body{font-family:Arial,sans-serif;margin:8mm}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.kartu{border:1.5px solid #1e3a8a;border-radius:8px;padding:10px;page-break-inside:avoid}.kop{text-align:center;border-bottom:1.5px solid #1e3a8a;padding-bottom:5px;margin-bottom:7px;color:#1e3a8a}.isi{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}.tok{background:#fef08a;padding:1px 6px;border-radius:4px;font-weight:700}.foot{margin-top:5px;border-top:1px dashed #cbd5e1;font-size:9px;text-align:center;padding-top:3px}';
+  const w=window.open('','_blank'),d=w.document,st=d.createElement('style');
+  st.textContent='body{font-family:Arial,sans-serif;margin:8mm}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.kartu{border:1.5px solid #1e3a8a;border-radius:8px;padding:10px;page-break-inside:avoid}.kop{display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:1.5px solid #1e3a8a;padding-bottom:5px;margin-bottom:7px;color:#1e3a8a;text-align:center}.kop img{width:34px;height:34px;object-fit:contain}.isi{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}.tok{background:#fef08a;padding:1px 6px;border-radius:4px;font-weight:700}.foot{margin-top:5px;border-top:1px dashed #cbd5e1;font-size:9px;text-align:center;padding-top:3px}.meja-box{text-align:center;padding:6px 0}.meja-no{font-size:28px;font-weight:900;color:#1e3a8a;letter-spacing:1px;margin:4px 0}.meja-nm{font-size:14px;font-weight:700;color:#111827}.meja-kl{font-size:12px;color:#4b5563;margin-top:2px}';
   d.head.appendChild(st);
   const g=d.createElement('div');g.className='grid';
-    g.innerHTML=list.map(function(s,i){
+  g.innerHTML=list.map(function(s,i){
     const no='CBT-'+String(i+1).padStart(3,'0');
-    return '<div class="kartu"><div class="kop"><b>'+sek+'</b><br><small>'+keg+' ('+tap+')</small></div>'+
-      '<div class="isi"><div>No: <b>'+no+'</b><br>Nama: <b>'+s.full_name+'</b><br>Kelas: <b>'+s.class_name+'</b><br>Token: <span class="tok">'+tok+'</span></div>'+
-      '<div style="text-align:center">'+(qrSrc?'<img src="'+qrSrc+'" style="width:65px;height:65px">':'')+'<br><small style="font-size:8px">Scan Exambro</small></div></div>'+
-      '<div class="foot">'+STUDENT_URL+'</div></div>';
+    const kopHtml='<div class="kop">'+(logoSrc?'<img src="'+logoSrc+'">':'')+'<div><b>'+sek+'</b><br><small>'+keg+' ('+tap+')</small></div></div>';
+    if(jenis==='meja')return '<div class="kartu">'+kopHtml+'<div class="meja-box"><small style="color:#6b7280;font-size:10px">NOMOR MEJA PESERTA</small><div class="meja-no">'+no+'</div><div class="meja-nm">'+s.full_name+'</div><div class="meja-kl">Kelas: <b>'+s.class_name+'</b></div></div></div>';
+    return '<div class="kartu">'+kopHtml+'<div class="isi"><div>No: <b>'+no+'</b><br>Nama: <b>'+s.full_name+'</b><br>Kelas: <b>'+s.class_name+'</b><br>Token: <span class="tok">'+tok+'</span></div><div style="text-align:center">'+(qrSrc?'<img src="'+qrSrc+'" style="width:65px;height:65px">':'')+'<br><small style="font-size:8px">Scan Exambro</small></div></div><div class="foot">'+STUDENT_URL+'</div></div>';
   }).join('');
   d.body.appendChild(g);
   setTimeout(function(){w.print();},400);
@@ -374,4 +333,3 @@ function exportCSV(){let csv='Nama Lengkap,Kelas,Status,Nilai'+NL;stData.forEach
 </script>
 </body>
 </html>
-
