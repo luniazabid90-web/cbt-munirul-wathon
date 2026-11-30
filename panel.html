@@ -42,7 +42,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 
 <div class="card qr-card">
   <div class="qr-box">
-    <img id="qr-img" src="" alt="QR Ujian" style="width:140px;height:140px;display:block">
+   <div id="qr-canvas" style="width:140px;height:140px;display:flex;align-items:center;justify-content:center"></div>
   </div>
   <div style="flex:1;min-width:220px">
     <span class="badge bg-g">SCAN DI EXAMBRO SISWA</span>
@@ -122,21 +122,23 @@ const STUDENT_URL='https://'+'cbt-munirul-wathon'+'.vercel.app';
 const NL=String.fromCharCode(10);
 let stData=[],qList=[],pkgData=[];
 
-function initQR(title,token){
+async function initQR(title,token){
   document.getElementById('qr-link').innerText=STUDENT_URL;
   document.getElementById('qr-title').innerText=title||'Ujian Sekolah';
   document.getElementById('qr-token').innerText=token||'-';
-  const qrApi='https://'+'://qrserver.com'+'/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(STUDENT_URL);
-  document.getElementById('qr-img').src=qrApi;
+  try{
+    if(typeof QRCode==='undefined')await loadLib(JSD+'qrcodejs@1.0.0/qrcode.min.js');
+    const box=document.getElementById('qr-canvas');box.innerHTML='';
+    new QRCode(box,{text:STUDENT_URL,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});
+  }catch(e){}
 }
 function copyLink(){navigator.clipboard.writeText(STUDENT_URL);alert('✓ Link ujian siswa disalin: '+STUDENT_URL);}
-async function downloadQR(){
-  try{
-    const res=await fetch(document.getElementById('qr-img').src);const blob=await res.blob();
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='QR_Ujian_CBT.png';a.click();
-  }catch(e){window.open(document.getElementById('qr-img').src,'_blank');}
+function downloadQR(){
+  const c=document.querySelector('#qr-canvas canvas'),img=document.querySelector('#qr-canvas img');
+  const url=c?c.toDataURL('image/png'):(img?img.src:'');
+  if(!url)return alert('Gambar QR belum siap.');
+  const a=document.createElement('a');a.href=url;a.download='QR_Ujian_CBT.png';a.click();
 }
-
 async function sb(p,o){
   o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET'};
   if(o.b){opt.headers={'Content-Type':'application/json','Prefer':'return=representation'};opt.body=JSON.stringify(o.b);}
