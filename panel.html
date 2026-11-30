@@ -1,3 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Admin Ujian (v16)</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:1050px;margin:0 auto}
+.card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.08);margin-bottom:20px}
+.flex{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;align-items:end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}
+label.lbl{display:block;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:5px;text-transform:uppercase}
+input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;font-size:14px}
+input[type=file]{width:100%;padding:9px;border:1px dashed #9ca3af;border-radius:6px;background:#f9fafb;box-sizing:border-box;font-size:13px}
+button{padding:10px 16px;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:14px}
+.b-blue{background:#2563eb;color:#fff}.b-purp{background:#7c3aed;color:#fff}.b-grn{background:#16a34a;color:#fff}
+.b-lgt{background:#dbeafe;color:#1d4ed8}.b-org{background:#f97316;color:#fff;padding:6px 12px;font-size:12px}
+.b-red{background:#dc2626;color:#fff;padding:6px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th{background:#f9fafb;padding:12px;border-bottom:2px solid #e5e7eb;font-size:12px;text-transform:uppercase;color:#4b5563}
+td{padding:12px;border-bottom:1px solid #e5e7eb}
+.badge{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.bg-g{background:#dcfce7;color:#15803d}.bg-y{background:#fef9c3;color:#a16207}.bg-gr{background:#f3f4f6;color:#4b5563}
+.prev{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:15px;margin-top:15px;max-height:300px;overflow-y:auto}
+.qi{border-bottom:1px solid #e2e8f0;padding:8px 0;font-size:13px}
+.qr-card{display:flex;align-items:center;gap:20px;flex-wrap:wrap;border-left:4px solid #16a34a}
+.qr-box{background:#fff;padding:10px;border:2px solid #e5e7eb;border-radius:10px;text-align:center}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card flex">
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v16)</h1>
+<p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
+<button type="button" class="b-purp" onclick="openKartuModal()">🪪 Cetak Kartu Ujian</button>
+<button type="button" class="b-grn" onclick="exportCSV()">⬇ Unduh Nilai (CSV)</button>
+<button type="button" class="b-red" style="padding:10px 14px;font-size:13px" onclick="resetAll(false)">⚠ Atur Ulang Semua Siswa</button>
+</div></div>
+
+<div class="card qr-card">
+  <div class="qr-box">
+    <div id="qr-canvas" style="width:140px;height:140px;display:flex;align-items:center;justify-content:center"></div>
+  </div>
+  <div style="flex:1;min-width:220px">
+    <span class="badge bg-g">SCAN DI EXAMBRO SISWA</span>
+    <h2 id="qr-title" style="margin:8px 0 4px;font-size:20px;color:#111827">Memuat Ujian...</h2>
+    <p style="margin:0 0 8px;font-size:13px;color:#4b5563">Link Ujian: <b id="qr-link"></b></p>
+    <div style="font-size:15px;margin-bottom:10px">Token Ujian Aktif: <span id="qr-token" style="background:#fef08a;color:#854d0e;padding:4px 12px;border-radius:6px;font-weight:700;font-size:18px;letter-spacing:1px">-</span></div>
+    <button type="button" class="b-lgt" style="padding:7px 12px;font-size:12px" onclick="downloadQR()">⬇ Unduh Gambar QR Code</button>
+    <button type="button" class="b-lgt" style="padding:7px 12px;font-size:12px" onclick="copyLink()">📋 Salin Link Siswa</button>
+  </div>
+</div>
 <script>
 const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
 function loadLib(u){return new Promise(function(ok,err){const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){err(new Error('Gagal memuat pustaka'));};document.head.appendChild(s);});}
@@ -192,3 +248,4 @@ function exportCSV(){let csv='Nama Lengkap,Kelas,Status,Nilai'+NL;stData.forEach
 </script>
 </body>
 </html>
+
