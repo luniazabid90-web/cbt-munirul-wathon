@@ -140,24 +140,49 @@ async function readXlsx(f){
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
-
 function parseQ(raw){
   const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
   const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
-  const qs=[];let cur=null,opt=null,lastN=0;const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
+  const hasNum=lines.some(function(l){return /^1(?:[\.\)]|\s+|$)/.test(l);});
+  const qs=[];let cur=null,opt=null,autoN=0;
+  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
+  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
   for(let i=0;i<lines.length;i++){
-    const ln=lines.at(i);if(ln==='E'||ln==='e')continue;
-    const nxt=lastN+1,headRe=new RegExp('^'+nxt+'(?:[\\.\\)]|\\s+|$)\\s*(.*)$'),qm=ln.match(headRe),om=ln.match(or);
-    if(qm && (!cur || cur.b!=='')){
-      let qTxt=qm.at(1).trim();
-      if(!qTxt && cur && cur.d){const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}}
-      if(cur)qs.push(cur);cur={n:nxt,q:qTxt||'(Soal No. '+nxt+')',a:'',b:'',c:'',d:'',e:''};lastN=nxt;opt=null;
-    }else if(om && cur){opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();}
-    else if(cur){if(opt)cur[opt]=(cur[opt]+' '+ln).trim();else cur.q=(cur.q+' '+ln).trim();}
+    const ln=lines.at(i);
+    if(ln==='E'||ln==='e')continue;
+    const qm=ln.match(qr),om=ln.match(or);
+    const num=qm?parseInt(qm.at(1)):0;
+    const validSeq=(num===autoN+1)||(num>autoN&&num<=autoN+5&&(!opt||(cur&&cur.b!=='')));
+    if(hasNum && qm && num>0 && num<=200 && validSeq && (!opt || (cur && (cur.b!=='' || cur.a!=='')))){
+      let qTxt=qm.at(2).trim();
+      if(!qTxt && cur && cur.d){
+        const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);
+        if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}
+      }
+      if(cur)qs.push(cur);
+      autoN=num;
+      cur={n:autoN,q:qTxt,a:'',b:'',c:'',d:'',e:''};
+      opt=null;
+    }else if(om && cur){
+      opt=om.at(1).toLowerCase();
+      cur[opt]=om.at(2).trim();
+    }else if(!hasNum && cur && cur.d!==''){
+      qs.push(cur);
+      autoN++;
+      cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};
+      opt=null;
+    }else if(!hasNum && !cur){
+      autoN++;
+      cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};
+      opt=null;
+    }else if(cur){
+      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
+      else cur.q=(cur.q+' '+ln).trim();
+    }
   }
-  if(cur)qs.push(cur);return qs.filter(function(x){return x.a!==''||x.b!=='';});
+  if(cur)qs.push(cur);
+  return qs.filter(function(x){return (x.q!==''||x.a!=='')&&(x.a!==''||x.b!=='');});
 }
-
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
   if(!fi.files.length||!ki.files.length)return alert('Pilih berkas soal dan berkas kunci Excel!');
