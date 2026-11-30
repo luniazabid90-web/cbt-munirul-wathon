@@ -159,36 +159,28 @@ async function processFiles(){
 }
 function parseQ(raw){
   const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
-  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
-  const hasNum=lines.some(function(l){return /^1(?:[\.\)]|\s+|$)/.test(l);});
+  const lines=norm.split(NL).map(function(l){
+    return l.trim().replace(/^(\d)\s+(\d)(?=[\.\)\s]|$)/,'$1$2');
+  }).filter(function(l){return l!=='';});
   const qs=[];let cur=null,opt=null,autoN=0;
+  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
   const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
   for(let i=0;i<lines.length;i++){
     const ln=lines.at(i);
     if(ln==='E'||ln==='e')continue;
-    const nxt=autoN+1;
-    const tailRe=new RegExp('^(.*?)\\s*'+nxt+'[\\.\\)]?$');
-    if(hasNum && cur && cur.d!=='' && tailRe.test(ln)){
-      const tm=ln.match(tailRe);
-      if(opt&&tm.at(1))cur[opt]=(cur[opt]+' '+tm.at(1)).trim();
-      qs.push(cur);autoN=nxt;cur={n:nxt,q:'',a:'',b:'',c:'',d:'',e:''};opt=null;continue;
-    }
-    const headRe=new RegExp('^'+nxt+'[\\.\\)]?\\s*(.*)$');
-    const qm=ln.match(headRe),om=ln.match(or);
-    if(hasNum && qm && (!cur || cur.b!=='')){
-      let qTxt=qm.at(1).trim();
+    const qm=ln.match(qr),om=ln.match(or);
+    const num=qm?parseInt(qm.at(1)):0;
+    const isSeq=(num>autoN && num<=autoN+10);
+    if(qm && isSeq && (!cur || cur.b!=='' || cur.a!=='')){
+      let qTxt=qm.at(2).trim();
       if(!qTxt && cur && cur.d){
         const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);
         if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}
       }
       if(cur)qs.push(cur);
-      autoN=nxt;cur={n:nxt,q:qTxt,a:'',b:'',c:'',d:'',e:''};opt=null;
+      autoN=num;cur={n:num,q:qTxt,a:'',b:'',c:'',d:'',e:''};opt=null;
     }else if(om && cur){
       opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();
-    }else if(!hasNum && cur && cur.d!==''){
-      qs.push(cur);autoN++;cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};opt=null;
-    }else if(!hasNum && !cur){
-      autoN++;cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};opt=null;
     }else if(cur){
       if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
       else cur.q=(cur.q+' '+ln).trim();
