@@ -122,7 +122,6 @@ async function saveSettings(){
     alert('✓ Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
-
 async function readDocx(f){if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
 async function readPdf(f){
   if(typeof pdfjsLib==='undefined')await loadLib(JSD+'pdfjs-dist@3.11.174/build/pdf.min.js');
@@ -139,49 +138,6 @@ async function readXlsx(f){
   rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
-}
-function parseQ(raw){
-  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
-  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
-  const hasNum=lines.some(function(l){return /^1(?:[\.\)]|\s+|$)/.test(l);});
-  const qs=[];let cur=null,opt=null,autoN=0;
-  const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$');
-  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
-  for(let i=0;i<lines.length;i++){
-    const ln=lines.at(i);
-    if(ln==='E'||ln==='e')continue;
-    const qm=ln.match(qr),om=ln.match(or);
-    const num=qm?parseInt(qm.at(1)):0;
-    const validSeq=(num===autoN+1)||(num>autoN&&num<=autoN+5&&(!opt||(cur&&cur.b!=='')));
-    if(hasNum && qm && num>0 && num<=200 && validSeq && (!opt || (cur && (cur.b!=='' || cur.a!=='')))){
-      let qTxt=qm.at(2).trim();
-      if(!qTxt && cur && cur.d){
-        const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);
-        if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}
-      }
-      if(cur)qs.push(cur);
-      autoN=num;
-      cur={n:autoN,q:qTxt,a:'',b:'',c:'',d:'',e:''};
-      opt=null;
-    }else if(om && cur){
-      opt=om.at(1).toLowerCase();
-      cur[opt]=om.at(2).trim();
-    }else if(!hasNum && cur && cur.d!==''){
-      qs.push(cur);
-      autoN++;
-      cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};
-      opt=null;
-    }else if(!hasNum && !cur){
-      autoN++;
-      cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};
-      opt=null;
-    }else if(cur){
-      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
-      else cur.q=(cur.q+' '+ln).trim();
-    }
-  }
-  if(cur)qs.push(cur);
-  return qs.filter(function(x){return (x.q!==''||x.a!=='')&&(x.a!==''||x.b!=='');});
 }
 async function processFiles(){
   const fi=document.getElementById('f-soal'),ki=document.getElementById('f-kunci');
@@ -201,7 +157,46 @@ async function processFiles(){
     document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
-
+function parseQ(raw){
+  const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
+  const lines=norm.split(NL).map(function(l){return l.trim();}).filter(function(l){return l!=='';});
+  const hasNum=lines.some(function(l){return /^1(?:[\.\)]|\s+|$)/.test(l);});
+  const qs=[];let cur=null,opt=null,autoN=0;
+  const or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
+  for(let i=0;i<lines.length;i++){
+    const ln=lines.at(i);
+    if(ln==='E'||ln==='e')continue;
+    const nxt=autoN+1;
+    const tailRe=new RegExp('^(.*?)\\s*'+nxt+'[\\.\\)]?$');
+    if(hasNum && cur && cur.d!=='' && tailRe.test(ln)){
+      const tm=ln.match(tailRe);
+      if(opt&&tm.at(1))cur[opt]=(cur[opt]+' '+tm.at(1)).trim();
+      qs.push(cur);autoN=nxt;cur={n:nxt,q:'',a:'',b:'',c:'',d:'',e:''};opt=null;continue;
+    }
+    const headRe=new RegExp('^'+nxt+'[\\.\\)]?\\s*(.*)$');
+    const qm=ln.match(headRe),om=ln.match(or);
+    if(hasNum && qm && (!cur || cur.b!=='')){
+      let qTxt=qm.at(1).trim();
+      if(!qTxt && cur && cur.d){
+        const pts=cur.d.split(/\s{2,}|\.\s+(?=[A-Z])/);
+        if(pts.length>1){qTxt=pts.pop().trim();cur.d=pts.join('. ').trim();}
+      }
+      if(cur)qs.push(cur);
+      autoN=nxt;cur={n:nxt,q:qTxt,a:'',b:'',c:'',d:'',e:''};opt=null;
+    }else if(om && cur){
+      opt=om.at(1).toLowerCase();cur[opt]=om.at(2).trim();
+    }else if(!hasNum && cur && cur.d!==''){
+      qs.push(cur);autoN++;cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};opt=null;
+    }else if(!hasNum && !cur){
+      autoN++;cur={n:autoN,q:ln,a:'',b:'',c:'',d:'',e:''};opt=null;
+    }else if(cur){
+      if(opt)cur[opt]=(cur[opt]+' '+ln).trim();
+      else cur.q=(cur.q+' '+ln).trim();
+    }
+  }
+  if(cur)qs.push(cur);
+  return qs.filter(function(x){return (x.q!==''||x.a!=='')&&(x.a!==''||x.b!=='');});
+}
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -211,7 +206,6 @@ async function uploadQ(){
     alert('✓ Sukses! '+pay.length+' soal disimpan.');document.getElementById('prev-area').style.display='none';document.getElementById('btn-save').style.display='none';muatSemua();
   }catch(e){alert('Gagal simpan: '+e.message);}
 }
-
 async function uploadSiswa(){
   const fi=document.getElementById('f-siswa');if(!fi.files.length)return alert('Pilih berkas Excel daftar siswa terlebih dahulu!');
   try{
@@ -224,7 +218,6 @@ async function uploadSiswa(){
     await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
   }catch(e){alert('Gagal unggah siswa: '+e.message);}
 }
-
 async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});muatSemua();}}
 async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});muatSemua();}}
 async function resetAll(){if(confirm('Reset semua data ujian siswa?')){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});alert('✓ Semua siswa di-reset!');muatSemua();}}
