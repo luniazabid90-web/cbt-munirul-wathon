@@ -35,6 +35,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v18)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='block'">📖 Petunjuk Penggunaan</button>
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang Data</button>
 <button type="button" class="b-purp" onclick="openKartuModal()">🪪 Cetak Kartu & Meja</button>
 <button type="button" class="b-grn" onclick="openArsipModal()">📊 Arsip & Unduh Nilai</button>
@@ -175,7 +176,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
     </div>
   </div>
 </div>
-
+  
 <div id="modal-arsip" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
   <div class="card" style="max-width:520px;margin:30px auto">
     <h2 style="margin:0 0 8px;font-size:18px;color:#15803d">📊 Arsip & Unduh Rekap Nilai Ujian</h2>
@@ -190,6 +191,52 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
         <button type="button" class="b-lgt" onclick="document.getElementById('modal-arsip').style.display='none'">Tutup</button>
         <button type="button" class="b-grn" onclick="downloadArsipCSV()">⬇ Unduh Excel (CSV)</button>
       </div>
+    </div>
+  </div>
+</div>
+  <div id="modal-panduan" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;padding:20px;overflow-y:auto">
+  <div class="card" style="max-width:680px;margin:20px auto;line-height:1.55;font-size:13.5px">
+    <div class="flex" style="border-bottom:2px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px">
+      <h2 style="margin:0;font-size:18px;color:#1e3a8a">📖 Petunjuk Penggunaan Aplikasi CBT (Proktor & Admin)</h2>
+      <button type="button" class="b-red" onclick="document.getElementById('modal-panduan').style.display='none'">✕ Tutup</button>
+    </div>
+
+    <div style="background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:12px;border-left:4px solid #2563eb">
+      <b style="color:#1e3a8a">1. Persiapan Awal (H-1 Ujian)</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li><b>Unggah Data Siswa:</b> Siapkan file Excel (<code>.xlsx</code>) dengan <b>Kolom A = Nama Lengkap</b> dan <b>Kolom B = Kelas</b>, lalu unggah pada Kotak 3.</li>
+        <li><b>Siapkan Bank Soal & Jadwal:</b> Isi nama mapel, tanggal, jam mulai-selesai, dan token pada Kotak 1. Unggah naskah soal (<code>.pdf</code>/<code>.docx</code>) dan kunci Excel (<code>.xlsx</code>), klik <b>Proses & Pratinjau</b>, lalu klik <b>📅 Simpan ke Daftar Jadwal</b>.</li>
+        <li><b>Cetak Kartu:</b> Klik tombol <b>🪪 Cetak Kartu & Meja</b> di bagian atas untuk mencetak Kartu Peserta (berisi QR Code & Token) serta Kartu Nomor Meja berlogo lembaga.</li>
+      </ul>
+    </div>
+
+    <div style="background:#f0fdf4;padding:12px;border-radius:8px;margin-bottom:12px;border-left:4px solid #16a34a">
+      <b style="color:#15803d">2. Pelaksanaan Hari-H & Pergantian Jam Ujian</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li><b>Mulai Sesi Ujian:</b> Pada Kotak 2 (Daftar Jadwal), klik tombol hijau <b>▶ Aktifkan Sekarang</b> pada mapel yang akan diujikan. Sistem otomatis memuat soal, mengganti token, dan mengarsipkan nilai mapel sebelumnya.</li>
+        <li><b>Akses Siswa:</b> Tampilkan gambar <b>QR Code</b> & <b>Token Aktif</b> di layar kelas agar dipindai siswa melalui aplikasi <i>Exam Browser - Exambro</i>.</li>
+        <li><b>Auto-Stop Otomatis:</b> Jika waktu ujian sudah melewati <b>Jam Selesai</b> pada jadwal, sistem otomatis menutup ujian, menyimpan skor terakhir siswa, dan mengarsipkan nilainya.</li>
+      </ul>
+    </div>
+
+    <div style="background:#fff7ed;padding:12px;border-radius:8px;margin-bottom:12px;border-left:4px solid #f97316">
+      <b style="color:#c2410c">3. Penanganan Kendala Siswa Saat Ujian (Live Monitoring)</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li><b>🔓 Buka Kunci:</b> Klik tombol oranye ini jika HP siswa mati mendadak, kehabisan baterai, atau terputus sinyal saat ujian berlangsung agar siswa bisa masuk kembali (jawaban sebelumnya tetap tersimpan).</li>
+        <li><b>↻ Ulangi:</b> Klik tombol merah ini hanya jika siswa terblokir akibat pelanggaran keluar layar 3x (alarm berbunyi) dan diizinkan panitia untuk mengulang ujian dari awal.</li>
+      </ul>
+    </div>
+
+    <div style="background:#f5f3ff;padding:12px;border-radius:8px;margin-bottom:14px;border-left:4px solid #7c3aed">
+      <b style="color:#5b21b6">4. Mengunduh Rekap Nilai (Per Mapel & Per Kelas)</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li>Klik tombol <b>📊 Arsip & Unduh Nilai</b> di bagian atas panel.</li>
+        <li>Pilih <b>Sesi / Mata Pelajaran</b> yang diinginkan (termasuk sesi yang sedang berlangsung maupun arsip jam sebelumnya), pilih <b>Semua Kelas</b> atau <b>Kelas Tertentu</b>, lalu klik <b>⬇ Unduh Excel (CSV)</b>.</li>
+      </ul>
+    </div>
+
+    <div style="text-align:right">
+      <button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='none'">✓ Mengerti & Tutup Panduan</button>
     </div>
   </div>
 </div>
