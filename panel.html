@@ -80,13 +80,17 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <p style="margin:3px 0 0;font-size:12px;color:#6b7280">Isi identitas jadwal mapel, unggah soal (.pdf/.docx) + kunci (.xlsx), lalu simpan ke jadwal.</p></div>
 <span id="q-count" class="badge bg-gr">Soal Aktif: 0</span></div>
 <div class="grid4" style="margin-bottom:12px">
-<div><label class="lbl">Mata Pelajaran</label><input type="text" id="pkg-mapel" placeholder="Contoh: Bahasa Indonesia 7"></div>
+<div><label class="lbl">Mata Pelajaran & Target Kelas</label><div style="display:flex;gap:6px">
+<input type="text" id="pkg-mapel" placeholder="Contoh: Bahasa Indonesia">
+<select id="pkg-kelas" style="width:125px"><option value="">Semua Kelas</option></select>
+</div></div>
 <div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl"></div>
 <div><label class="lbl">Jam Mulai & Selesai</label><div style="display:flex;gap:6px">
 <input type="time" id="pkg-mulai" value="07:30"><input type="time" id="pkg-selesai" value="09:00"></div></div>
-<div><label class="lbl">Token & Durasi (Menit)</label><div style="display:flex;gap:6px">
-<input type="text" id="pkg-token" placeholder="BINDO7" style="text-transform:uppercase;font-weight:700">
-<input type="number" id="pkg-dur" value="60" style="width:85px"></div></div>
+<div><label class="lbl">Token Otomatis & Durasi</label><div style="display:flex;gap:6px">
+<input type="text" id="pkg-token" readonly style="background:#fef9c3;color:#854d0e;font-weight:700;letter-spacing:1px;text-align:center">
+<button type="button" class="b-lgt" style="padding:0 10px" title="Acak Token" onclick="genTokenTKA()">🔄</button>
+<input type="number" id="pkg-dur" value="60" style="width:75px"></div></div>
 </div>
 <div class="grid2">
 <div><label class="lbl">Berkas Naskah Soal (.pdf / .docx)</label><input type="file" id="f-soal" accept=".docx,.docm,.pdf"></div>
@@ -363,21 +367,28 @@ async function muatSemua(){
     pkgData=(await sb('/exam_packages?select=*&order=exam_date.asc,start_time.asc'))||[];
     activeEndTs=hitungBatasAkhir(d,pkgData);
     const now=Date.now();
+        const aktifList=pkgData.filter(function(p){return p.is_active;});
+    if(aktifList.length){
+      document.getElementById('qr-title').innerText=aktifList.map(function(p){return p.subject_name;}).join(' | ');
+      document.getElementById('qr-token').innerText=aktifList.map(function(p){return (p.target_class?p.target_class+': ':'')+p.token;}).join(' • ');
+    }
     document.getElementById('pkg-table').innerHTML=pkgData.length?pkgData.map(function(p){
-      const endP=new Date(p.exam_date+'T'+p.end_time+':00').getTime();
-      const lewat=now>endP;
-      const stBadge=lewat?'<span class="badge bg-gr" style="margin-right:6px">✓ Selesai</span>':'';
-      return '<tr style="'+(lewat?'opacity:.65':'')+'"><td><b>'+p.exam_date+'</b><br><span style="font-size:12px;color:#6b7280">'+p.start_time+' - '+p.end_time+' WIB</span></td>'+
-      '<td style="font-weight:700;color:#1f2937">'+stBadge+p.subject_name+'</td>'+
+      const badgeAktif=p.is_active?'<span class="badge bg-g" style="margin-right:6px">🟢 AKTIF</span>':'';
+      const btnToggle=p.is_active
+        ?'<button type="button" class="b-org" onclick="togglePkg('+p.id+',false)">⏹ Nonaktifkan</button>'
+        :'<button type="button" class="b-grn" style="padding:6px 12px;font-size:12px" onclick="togglePkg('+p.id+',true)">▶ Aktifkan</button>';
+      return '<tr style="'+(p.is_active?'background:#f0fdf4':'')+'"><td><b>'+p.exam_date+'</b><br><span style="font-size:12px;color:#6b7280">'+p.start_time+' - '+p.end_time+' WIB</span></td>'+
+      '<td style="font-weight:700;color:#1f2937">'+badgeAktif+p.subject_name+(p.target_class?' <span class="badge bg-gr">'+p.target_class+'</span>':'')+'</td>'+
       '<td><span class="badge bg-y">'+p.token+'</span> ('+p.duration_minutes+' mnt)</td>'+
       '<td>'+(p.questions_data?p.questions_data.length:0)+' Butir</td>'+
-      '<td style="text-align:right"><button type="button" class="b-grn" style="padding:6px 12px;font-size:12px" onclick="activatePkg('+p.id+')">▶ Aktifkan Sekarang</button> '+
-      '<button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
+      '<td style="text-align:right">'+btnToggle+' <button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
     }).join(''):'<tr><td colspan="5" style="text-align:center;color:#6b7280">Belum ada jadwal ujian tersimpan.</td></tr>';
     await refreshLive(false);
+    const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
+    const pkEl=document.getElementById('pkg-kelas');
+    if(pkEl)pkEl.innerHTML='<option value="">Semua Kelas</option>'+kUnik.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
   }catch(e){const el=document.getElementById('status-db');el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}
 }
-muatSemua();
 setInterval(function(){if(document.getElementById('auto-live')&&document.getElementById('auto-live').checked)refreshLive(true);},5000);
 </script>
 <script>
@@ -437,77 +448,49 @@ async function processFiles(){
     document.getElementById('btn-sched').style.display='inline-block';document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
+function genTokenTKA(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let res='';
+  for(let i=0;i<6;i++)res+=chars.charAt(Math.floor(Math.random()*chars.length));
+  const el=document.getElementById('pkg-token');if(el)el.value=res;
+}
+genTokenTKA();
+
 async function saveSchedule(){
-  const mp=document.getElementById('pkg-mapel').value.trim(),tg=document.getElementById('pkg-tgl').value,tk=document.getElementById('pkg-token').value.trim().toUpperCase();
-  if(!mp||!tg||!tk||!qList.length)return alert('Lengkapi Mata Pelajaran, Tanggal Ujian, dan Token!');
+  const mp=document.getElementById('pkg-mapel').value.trim();
+  const kl=document.getElementById('pkg-kelas').value;
+  const tg=document.getElementById('pkg-tgl').value;
+  if(!document.getElementById('pkg-token').value)genTokenTKA();
+  const tk=document.getElementById('pkg-token').value.trim().toUpperCase();
+  if(!mp||!tg||!qList.length)return alert('Lengkapi Mata Pelajaran, Tanggal Ujian, dan unggah soal!');
   try{
     const pay=qList.map(function(q){return{question_text:q.q,option_a:q.a,option_b:q.b,option_c:q.c,option_d:q.d,correct_option:q.ans,points:q.pts};});
-    await sb('/exam_packages',{m:'POST',b:{subject_name:mp,token:tk,duration_minutes:parseInt(document.getElementById('pkg-dur').value)||60,exam_date:tg,start_time:document.getElementById('pkg-mulai').value,end_time:document.getElementById('pkg-selesai').value,questions_data:pay}});
-    alert('✓ Jadwal & '+pay.length+' soal '+mp+' berhasil disimpan!');
+    await sb('/exam_packages',{m:'POST',b:{subject_name:mp,target_class:kl,token:tk,is_active:false,duration_minutes:parseInt(document.getElementById('pkg-dur').value)||60,exam_date:tg,start_time:document.getElementById('pkg-mulai').value,end_time:document.getElementById('pkg-selesai').value,questions_data:pay}});
+    alert('✓ Jadwal '+mp+(kl?' ('+kl+')':'')+' tersimpan! Token Otomatis: '+tk);
     document.getElementById('prev-area').style.display='none';document.getElementById('btn-sched').style.display='none';document.getElementById('btn-save').style.display='none';
-    document.getElementById('f-soal').value='';document.getElementById('f-kunci').value='';muatSemua();
+    document.getElementById('pkg-mapel').value='';document.getElementById('f-soal').value='';document.getElementById('f-kunci').value='';
+    genTokenTKA();muatSemua();
   }catch(e){alert('Gagal simpan jadwal: '+e.message);}
 }
-async function simpanArsipManual(){
-  try{
-    await simpanKeArsip();
-    alert('✓ Nilai ujian aktif saat ini berhasil disimpan ke arsip!');
-    openArsipModal();
-  }catch(e){alert('Gagal menyimpan arsip: '+e.message);}
-}
-async function openArsipModal(){
-  try{
-    arsipList=(await sb('/exam_results?select=*&order=id.desc'))||[];
-    const sesiUnik=[];
-    arsipList.forEach(function(r){if(!sesiUnik.includes(r.exam_title))sesiUnik.push(r.exam_title);});
-    const aktifTitle=document.getElementById('set-title').value||'Ujian Aktif';
-    let optSesi='<option value="__AKTIF__">🟢 [SEDANG AKTIF] '+aktifTitle+' (Live Saat Ini)</option>';
-    optSesi+=sesiUnik.map(function(s){return '<option value="'+s+'">📁 '+s+'</option>';}).join('');
-    document.getElementById('ar-sesi').innerHTML=optSesi;
-    const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
-    document.getElementById('ar-kelas').innerHTML='<option value="">-- Semua Kelas ('+stData.length+' Siswa) --</option>'+
-      kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
-    document.getElementById('modal-arsip').style.display='block';
-  }catch(e){alert('Gagal memuat arsip: '+e.message);}
-}
-function downloadArsipCSV(){
-  const pilSesi=document.getElementById('ar-sesi').value;
-  const pilKelas=document.getElementById('ar-kelas').value;
-  let dataCetak=[],namaFile='Rekap_Nilai';
-  if(pilSesi==='__AKTIF__'){
-    const jdl=document.getElementById('set-title').value||'Ujian_Aktif';
-    namaFile='Nilai_'+jdl.replace(/[^a-zA-Z0-9]/g,'_');
-    dataCetak=stData.map(function(s){return{student_name:s.full_name,class_name:s.class_name,exam_status:s.exam_status,score:s.score};});
-  }else{
-    namaFile='Nilai_'+pilSesi.replace(/[^a-zA-Z0-9]/g,'_');
-    dataCetak=arsipList.filter(function(r){return r.exam_title===pilSesi;});
-  }
-  if(pilKelas){
-    dataCetak=dataCetak.filter(function(r){return r.class_name===pilKelas;});
-    namaFile+='_Kelas_'+pilKelas;
-  }
-  if(!dataCetak.length)return alert('Tidak ada data nilai pada pilihan tersebut.');
-  let csv='No,Nama Lengkap,Kelas,Status,Nilai'+NL;
-  dataCetak.forEach(function(s,idx){
-    csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.exam_status+'",'+s.score+NL;
-  });
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=namaFile+'.csv';
-  a.click();
-}
-async function activatePkg(id){
+
+async function togglePkg(id,aktif){
   const p=pkgData.find(function(x){return x.id===id;});if(!p)return;
-  if(!confirm('Aktifkan ujian "'+p.subject_name+'" (Token: '+p.token+') sekarang?'))return;
   try{
-    const adaNilai=stData.some(function(s){return s.exam_status!=='belum_mulai'||s.score>0;});
-    if(adaNilai)await simpanKeArsip();
-    await sb('/questions?id=neq.0',{m:'DELETE'});await sb('/questions',{m:'POST',b:p.questions_data});
-    await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:p.subject_name,token:p.token,duration_minutes:p.duration_minutes,is_active:true}});
-    if(confirm('Nilai ujian sebelumnya sudah otomatis diarsipkan! Reset nilai siswa ke 0 untuk mapel baru ini?'))await resetAll(true);
-    alert('✓ Ujian "'+p.subject_name+'" sekarang AKTIF!');muatSemua();
-  }catch(e){alert('Gagal mengaktifkan: '+e.message);}
+    if(aktif){
+      const samaKelas=pkgData.filter(function(x){return x.is_active&&x.target_class===p.target_class&&x.id!==id;});
+      for(let i=0;i<samaKelas.length;i++){
+        await sb('/exam_packages?id=eq.'+samaKelas[i].id,{m:'PATCH',b:{is_active:false}});
+      }
+      await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{is_active:true}});
+      await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{is_active:true}});
+      alert('✓ Ujian "'+p.subject_name+'" '+(p.target_class?'('+p.target_class+') ':'')+'AKTIF dengan Token: '+p.token);
+    }else{
+      await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{is_active:false}});
+      alert('⏹ Ujian "'+p.subject_name+'" dinonaktifkan.');
+    }
+    muatSemua();
+  }catch(e){alert('Gagal mengubah status: '+e.message);}
 }
+
 async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
 async function uploadQ(){
   if(!qList.length)return;
