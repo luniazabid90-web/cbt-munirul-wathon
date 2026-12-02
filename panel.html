@@ -55,14 +55,23 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
   </div>
 </div>
 
-<div class="card grid4">
-<div><label class="lbl">Ujian Aktif Saat Ini</label><input type="text" id="set-title"></div>
-<div><label class="lbl">Token Aktif</label><input type="text" id="set-token" style="text-transform:uppercase;font-weight:700"></div>
-<div><label class="lbl">Durasi (Menit) & Status</label><div style="display:flex;gap:6px">
-<input type="number" id="set-duration" style="width:80px">
-<select id="set-active"><option value="true">Aktif (Dibuka)</option><option value="false">Nonaktif (Ditutup)</option></select>
+<div class="grid4" style="margin-bottom:12px">
+<div><label class="lbl">Mata Pelajaran & Kelas</label><div style="display:flex;gap:6px">
+<input type="text" id="pkg-mapel" placeholder="Contoh: Bahasa Indonesia">
+<select id="pkg-kelas" style="width:115px">
+  <option value="">Semua Kelas</option>
+  <option value="Kelas 7">Kelas 7</option>
+  <option value="Kelas 8">Kelas 8</option>
+  <option value="Kelas 9">Kelas 9</option>
+</select>
 </div></div>
-<button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan Aktif</button>
+<div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl"></div>
+<div><label class="lbl">Jam Mulai & Selesai</label><div style="display:flex;gap:6px">
+<input type="time" id="pkg-mulai" value="07:30"><input type="time" id="pkg-selesai" value="09:00"></div></div>
+<div><label class="lbl">Token Otomatis (TKA) & Durasi</label><div style="display:flex;gap:6px">
+<input type="text" id="pkg-token" readonly style="background:#fef9c3;color:#854d0e;font-weight:700;letter-spacing:1px;text-align:center">
+<button type="button" class="b-lgt" style="padding:0 10px" title="Acak Token Baru" onclick="genTokenTKA()">🔄</button>
+<input type="number" id="pkg-dur" value="60" style="width:75px"></div></div>
 </div>
 
 <div class="card" style="border-left:4px solid #7c3aed">
