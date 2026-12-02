@@ -29,14 +29,14 @@ button{width:100%;padding:13px;border:none;border-radius:8px;font-weight:700;fon
 </head>
 <body>
 <div id="view-login" class="box login-box">
-  <h1 id="exam-title" style="text-align:center;font-size:22px">Menghubungkan ke server...</h1>
-  <p id="exam-sub" style="text-align:center;font-size:13px;color:#6b7280;margin:0 0 18px">Masukkan Nama Lengkap, Kelas & Token Ujian</p>
+  <h1 id="exam-title" style="text-align:center;font-size:22px">Ujian Berbasis CBT</h1>
+  <p id="exam-sub" style="text-align:center;font-size:13px;color:#6b7280;margin:0 0 18px">Pilih Kelas, Nama Lengkap & Masukkan Token Ujian</p>
   <label>Pilih Kelas</label>
   <select id="sel-kelas" onchange="filterSiswa()"><option value="">-- Memuat Kelas --</option></select>
   <label>Nama Lengkap (Sesuai Daftar Absen)</label>
   <select id="sel-nama"><option value="">-- Pilih Kelas Dulu --</option></select>
   <label>Token Ujian</label>
-  <input type="text" id="inp-token" placeholder="CONTOH: UJIAN2026" style="text-transform:uppercase;font-weight:700">
+  <input type="text" id="inp-token" placeholder="CONTOH: K8M4P2" style="text-transform:uppercase;font-weight:700">
   <button type="button" id="btn-mulai" class="b-blue" onclick="mulaiUjian()">Mulai Ujian</button>
 </div>
 
@@ -68,7 +68,7 @@ button{width:100%;padding:13px;border:none;border-radius:8px;font-weight:700;fon
 <script>
 const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
-let cfg=null,allSiswa=[],curSiswa=null,qs=[],ansMap={},curIdx=0,timerInt=null,warnCount=0;
+let cfg=null,activePkgs=[],allSiswa=[],curSiswa=null,qs=[],ansMap={},curIdx=0,timerInt=null,warnCount=0,activeDur=60,activeTok='';
 
 async function sb(p,o){
   o=o||{};const sep=p.indexOf('?')!==-1?'&':'?';const url=API+p+sep+'apikey='+KEY;const opt={method:o.m||'GET',keepalive:true};
@@ -96,9 +96,10 @@ function hitungSkorSekarang(){
 async function init(){
   try{
     const s=await sb('/exam_settings?id=eq.1&select=*');cfg=s.at(0);
+    activePkgs=(await sb('/exam_packages?is_active=eq.true&select=*'))||[];
     const tEl=document.getElementById('exam-title');
-    if(!cfg||!cfg.is_active){tEl.style.color='#dc2626';tEl.innerText='Ujian Belum Dibuka';document.getElementById('btn-mulai').disabled=true;return;}
-    tEl.innerText=cfg.title;
+    if((!cfg||!cfg.is_active)&&!activePkgs.length){tEl.style.color='#dc2626';tEl.innerText='Ujian Belum Dibuka';document.getElementById('btn-mulai').disabled=true;return;}
+    if(cfg&&cfg.title)tEl.innerText=cfg.title;
     allSiswa=(await sb('/students?select=id,full_name,class_name,exam_status,is_logged_in,score&order=class_name.asc,full_name.asc'))||[];
     const kelasUnik=[];allSiswa.forEach(function(x){if(!kelasUnik.includes(x.class_name))kelasUnik.push(x.class_name);});
     document.getElementById('sel-kelas').innerHTML='<option value="">-- Pilih Kelas --</option>'+kelasUnik.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
@@ -111,11 +112,13 @@ function filterSiswa(){
   const k=document.getElementById('sel-kelas').value;
   const list=allSiswa.filter(function(x){return x.class_name===k;});
   document.getElementById('sel-nama').innerHTML='<option value="">-- Pilih Nama Anda --</option>'+list.map(function(x){return '<option value="'+x.id+'">'+x.full_name+'</option>';}).join('');
+  const pkg=activePkgs.find(function(p){return p.target_class===k;})||activePkgs.find(function(p){return !p.target_class;});
+  if(pkg)document.getElementById('exam-title').innerText=pkg.subject_name;
+  else if(cfg&&cfg.is_active)document.getElementById('exam-title').innerText=cfg.title;
 }
 async function mulaiUjian(){
   const sid=document.getElementById('sel-nama').value,tk=document.getElementById('inp-token').value.trim().toUpperCase();
   if(!sid||!tk)return alert('Pilih Kelas, Nama Lengkap, dan isi Token Ujian!');
-  if(tk!==cfg.token.toUpperCase())return alert('Token Ujian salah!');
   try{
     const fresh=await sb('/students?id=eq.'+sid+'&select=*');curSiswa=fresh.at(0);
     if(curSiswa.exam_status==='selesai'){
@@ -123,9 +126,24 @@ async function mulaiUjian(){
       document.getElementById('done-name').innerText=curSiswa.full_name+' ('+curSiswa.class_name+')';return;
     }
     if(curSiswa.is_logged_in)return alert('Akun Anda sedang terkunci di perangkat lain. Minta proktor menekan "Buka Kunci" di Panel Admin.');
-    const rawQs=(await sb('/questions?select=*&order=id.asc'))||[];
+    const freshPkgs=(await sb('/exam_packages?is_active=eq.true&select=*'))||[];
+    const pkg=freshPkgs.find(function(p){return p.target_class===curSiswa.class_name;})||freshPkgs.find(function(p){return !p.target_class;});
+    let rawQs=[];
+    if(pkg){
+      if(tk!==pkg.token.toUpperCase())return alert('Token Ujian salah untuk kelas '+curSiswa.class_name+'!');
+      activeTok=pkg.token;activeDur=pkg.duration_minutes||60;
+      rawQs=(pkg.questions_data||[]).map(function(q,idx){
+        return{id:(pkg.id*10000)+idx+1,question_text:q.question_text,option_a:q.option_a,option_b:q.option_b,option_c:q.option_c,option_d:q.option_d,correct_option:q.correct_option,points:q.points};
+      });
+    }else if(cfg&&cfg.is_active){
+      if(tk!==cfg.token.toUpperCase())return alert('Token Ujian salah!');
+      activeTok=cfg.token;activeDur=cfg.duration_minutes||60;
+      rawQs=(await sb('/questions?select=*&order=id.asc'))||[];
+    }else{
+      return alert('Ujian untuk kelas '+curSiswa.class_name+' belum dibuka oleh proktor.');
+    }
     if(!rawQs.length)return alert('Soal ujian belum tersedia di server.');
-    const seed=String(curSiswa.id)+'_'+cfg.token;
+    const seed=String(curSiswa.id)+'_'+activeTok;
     qs=seededShuffle(rawQs,seed).map(function(q){
       const baseOpts=[{orig:'A',t:q.option_a},{orig:'B',t:q.option_b},{orig:'C',t:q.option_c},{orig:'D',t:q.option_d}];
       const shufOpts=seededShuffle(baseOpts,seed+'_q'+q.id);
@@ -145,7 +163,7 @@ async function mulaiUjian(){
 }
 
 function startTimer(){
-  const endMs=new Date(curSiswa.started_at).getTime()+(cfg.duration_minutes*60000);
+  const endMs=new Date(curSiswa.started_at).getTime()+(activeDur*60000);
   timerInt=setInterval(function(){
     const rem=Math.max(0,Math.floor((endMs-Date.now())/1000));
     const m=String(Math.floor(rem/60)).padStart(2,'0'),s=String(rem%60).padStart(2,'0');
