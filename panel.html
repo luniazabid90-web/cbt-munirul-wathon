@@ -572,5 +572,68 @@ async function printKartuUjian(){
     const kopHtml='<div class="kop">'+(logoSrc?'<img src="'+logoSrc+'">':'')+'<div><b>'+sek+'</b><br><small>'+keg+' ('+tap+')</small></div></div>';
     if(jenis==='meja')return '<div class="kartu">'+kopHtml+'<div class="meja-box"><small style="color:#6b7280;font-size:10px">NOMOR MEJA PESERTA</small><div class="meja-no">'+no+'</div><div class="meja-nm">'+s.full_name+'</div><div class="meja-kl">Kelas: <b>'+s.class_name+'</b></div></div></div>';
 </script>
+  <div id="modal-edit-pkg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;padding:20px;overflow-y:auto">
+  <div class="card" style="max-width:480px;margin:30px auto">
+    <h2 style="margin:0 0 12px;font-size:18px;color:#1d4ed8">✏️ Edit Jadwal Ujian</h2>
+    <input type="hidden" id="ed-id">
+    <label class="lbl">Mata Pelajaran</label>
+    <input type="text" id="ed-mapel" style="margin-bottom:10px">
+    <label class="lbl">Target Kelas</label>
+    <select id="ed-kelas" style="margin-bottom:10px"></select>
+    <label class="lbl">Tanggal Ujian</label>
+    <input type="date" id="ed-tgl" style="margin-bottom:10px">
+    <div class="grid2" style="margin-bottom:10px">
+      <div><label class="lbl">Jam Mulai</label><input type="time" id="ed-mulai"></div>
+      <div><label class="lbl">Jam Selesai</label><input type="time" id="ed-selesai"></div>
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div><label class="lbl">Token Ujian</label><input type="text" id="ed-token" style="text-transform:uppercase;font-weight:700"></div>
+      <div><label class="lbl">Durasi (Menit)</label><input type="number" id="ed-dur"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="b-lgt" onclick="document.getElementById('modal-edit-pkg').style.display='none'">Batal</button>
+      <button type="button" class="b-grn" onclick="saveEditPkg()">💾 Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openEditPkg(id){
+  const p=pkgData.find(function(x){return String(x.id)===String(id);});
+  if(!p)return alert('Data jadwal tidak ditemukan, coba klik Muat Ulang.');
+  const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
+  document.getElementById('ed-kelas').innerHTML='<option value="">Semua Kelas</option>'+
+    kUnik.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
+  document.getElementById('ed-id').value=p.id;
+  document.getElementById('ed-mapel').value=p.subject_name;
+  document.getElementById('ed-kelas').value=p.target_class||'';
+  document.getElementById('ed-tgl').value=p.exam_date;
+  document.getElementById('ed-mulai').value=p.start_time;
+  document.getElementById('ed-selesai').value=p.end_time;
+  document.getElementById('ed-token').value=p.token;
+  document.getElementById('ed-dur').value=p.duration_minutes;
+  document.getElementById('modal-edit-pkg').style.display='block';
+}
+
+async function saveEditPkg(){
+  const id=document.getElementById('ed-id').value;
+  const mp=document.getElementById('ed-mapel').value.trim();
+  const kl=document.getElementById('ed-kelas').value;
+  const tg=document.getElementById('ed-tgl').value;
+  const tk=document.getElementById('ed-token').value.trim().toUpperCase();
+  if(!mp||!tg||!tk)return alert('Mata Pelajaran, Tanggal, dan Token tidak boleh kosong!');
+  try{
+    await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{
+      subject_name:mp,target_class:kl,exam_date:tg,
+      start_time:document.getElementById('ed-mulai').value,
+      end_time:document.getElementById('ed-selesai').value,
+      token:tk,duration_minutes:parseInt(document.getElementById('ed-dur').value)||60
+    }});
+    document.getElementById('modal-edit-pkg').style.display='none';
+    alert('✓ Perubahan jadwal berhasil disimpan!');
+    muatSemua();
+  }catch(e){alert('Gagal menyimpan perubahan: '+e.message);}
+}
+</script>
 </body>
 </html>
