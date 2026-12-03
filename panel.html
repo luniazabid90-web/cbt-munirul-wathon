@@ -218,8 +218,32 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
     </div>
   </div>
 </div>
+  <div id="modal-edit-pkg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
+  <div class="card" style="max-width:480px;margin:30px auto">
+    <h2 style="margin:0 0 12px;font-size:18px;color:#1d4ed8">✏️ Edit Jadwal Ujian</h2>
+    <input type="hidden" id="ed-id">
+    <label class="lbl">Mata Pelajaran</label>
+    <input type="text" id="ed-mapel" style="margin-bottom:10px">
+    <label class="lbl">Target Kelas</label>
+    <select id="ed-kelas" style="margin-bottom:10px"></select>
+    <label class="lbl">Tanggal Ujian</label>
+    <input type="date" id="ed-tgl" style="margin-bottom:10px">
+    <div class="grid2" style="margin-bottom:10px">
+      <div><label class="lbl">Jam Mulai</label><input type="time" id="ed-mulai"></div>
+      <div><label class="lbl">Jam Selesai</label><input type="time" id="ed-selesai"></div>
+    </div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div><label class="lbl">Token Ujian</label><input type="text" id="ed-token" style="text-transform:uppercase;font-weight:700"></div>
+      <div><label class="lbl">Durasi (Menit)</label><input type="number" id="ed-dur"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="b-lgt" onclick="document.getElementById('modal-edit-pkg').style.display='none'">Batal</button>
+      <button type="button" class="b-grn" onclick="saveEditPkg()">💾 Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
 <script>
-const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
+  const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
 function loadLib(u){return new Promise(function(ok,err){const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){err(new Error('Gagal memuat pustaka'));};document.head.appendChild(s);});}
 const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
