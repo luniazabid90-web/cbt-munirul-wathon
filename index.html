@@ -222,30 +222,58 @@ async function selesaiUjian(auto){
 function bunyikanSirine(){
   try{
     const ctx=new(window.AudioContext||window.webkitAudioContext)();
-    const osc=ctx.createOscillator(),gain=ctx.createGain();
-    osc.type='sawtooth';gain.gain.setValueAtTime(1.0,ctx.currentTime);
-    osc.connect(gain);gain.connect(ctx.destination);
+    if(ctx.state==='suspended')ctx.resume();
+    const osc1=ctx.createOscillator(),osc2=ctx.createOscillator(),gain=ctx.createGain();
+    osc1.type='sawtooth';
+    osc2.type='square';
+    gain.gain.setValueAtTime(1.0,ctx.currentTime);
+    osc1.connect(gain);osc2.connect(gain);gain.connect(ctx.destination);
     const now=ctx.currentTime;
-    for(let i=0;i<6;i++){
-      osc.frequency.setValueAtTime(950,now+(i*0.4));
-      osc.frequency.linearRampToValueAtTime(1450,now+(i*0.4)+0.2);
+    const durasi=15; // 15 detik meraung keras
+    for(let i=0;i<30;i++){
+      const t=now+(i*0.5);
+      // Efek sirine ambulans naik-turun tajam (750 Hz <-> 1650 Hz)
+      osc1.frequency.setValueAtTime(750,t);
+      osc1.frequency.linearRampToValueAtTime(1650,t+0.25);
+      osc1.frequency.linearRampToValueAtTime(750,t+0.5);
+      osc2.frequency.setValueAtTime(1500,t);
+      osc2.frequency.linearRampToValueAtTime(850,t+0.25);
+      osc2.frequency.linearRampToValueAtTime(1500,t+0.5);
     }
-    osc.start(now);osc.stop(now+2.4);
+    osc1.start(now);osc2.start(now);
+    osc1.stop(now+durasi);osc2.stop(now+durasi);
   }catch(e){}
+}
+
+function tampilkanBannerDarurat(judul,pesan){
+  let ov=document.getElementById('alarm-overlay');
+  if(!ov){
+    ov=document.createElement('div');
+    ov.id='alarm-overlay';
+    ov.style.cssText='position:fixed;inset:0;background:#dc2626;color:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center';
+    document.body.appendChild(ov);
+  }
+  ov.style.display='flex';
+  ov.innerHTML='<div style="font-size:64px;margin-bottom:10px">🚨</div>'+
+    '<h1 style="color:#fef08a;font-size:24px;margin:0 0 10px">'+judul+'</h1>'+
+    '<p style="font-size:16px;line-height:1.5;max-width:420px;margin:0 0 24px">'+pesan+'</p>'+
+    '<button type="button" id="btn-tutup-alarm" style="background:#fff;color:#dc2626;max-width:260px;font-size:16px" onclick="document.getElementById(\'alarm-overlay\').style.display=\'none\'">SAYA MENGERTI & LANJUTKAN</button>';
 }
 
 function picuPelanggaran(alasan){
   const now=Date.now();
-  if(now-lastWarnTs<2500)return;
+  if(now-lastWarnTs<3000)return;
   lastWarnTs=now;
   warnCount++;
   bunyikanSirine();
-  if(navigator.vibrate)navigator.vibrate([600,200,600,200,900]);
+  if(navigator.vibrate)navigator.vibrate([1000,300,1000,300,1000,300,1000]);
   if(warnCount>=3){
     selesaiUjian(true);
-    setTimeout(function(){alert('SIRINE PELANGGARAN! '+alasan+' (3x). Ujian otomatis dikumpulkan!');},300);
+    tampilkanBannerDarurat('UJIAN DIBLOKIR (3/3)!',alasan+' Anda telah melanggar 3 kali. Jawaban otomatis dikumpulkan dan alarm berbunyi 15 detik.');
+    const btn=document.getElementById('btn-tutup-alarm');
+    if(btn)btn.style.display='none';
   }else{
-    setTimeout(function(){alert('🚨 PERINGATAN KERAS ('+warnCount+'/3): '+alasan+' Dilarang membuka pintasan, sidebar, atau aplikasi mengambang!');},150);
+    tampilkanBannerDarurat('🚨 PELANGGARAN ('+warnCount+'/3)!',alasan+' Dilarang membuka pintasan, split screen, atau aplikasi lain! Jika mencapai 3x ujian otomatis terkunci.');
   }
 }
 
