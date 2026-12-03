@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v19)</title>
+<title>Panel Admin Ujian (v20)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -32,7 +32,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v19)</h1>
+<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v20)</h1>
 <p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='block'">📖 Petunjuk</button>
@@ -198,27 +198,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
   </div>
 </div>
 
-<div id="modal-panduan" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;padding:20px;overflow-y:auto">
-  <div class="card" style="max-width:680px;margin:20px auto;line-height:1.55;font-size:13.5px">
-    <div class="flex" style="border-bottom:2px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px">
-      <h2 style="margin:0;font-size:18px;color:#1e3a8a">📖 Petunjuk Penggunaan Aplikasi CBT (Proktor & Admin)</h2>
-      <button type="button" class="b-red" onclick="document.getElementById('modal-panduan').style.display='none'">✕ Tutup</button>
-    </div>
-    <div style="background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #2563eb">
-      <b style="color:#1e3a8a">1. Persiapan Awal (H-1)</b><br>Unggah data siswa Excel (Kolom A = Nama, Kolom B = Kelas) di Kotak 3, lalu susun jadwal per mata pelajaran dan target kelas di Kotak 1 (Token otomatis dibuatkan oleh sistem).
-    </div>
-    <div style="background:#f0fdf4;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #16a34a">
-      <b style="color:#15803d">2. Pelaksanaan Multi-Kelas Paralel</b><br>Anda dapat mengklik tombol hijau <b>▶ Aktifkan</b> pada 3 jadwal kelas sekaligus (misal Kelas 7, 8, dan 9 bersamaan). Siswa otomatis menerima soal dan token sesuai kelasnya masing-masing.
-    </div>
-    <div style="background:#fff7ed;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #f97316">
-      <b style="color:#c2410c">3. Kendala Siswa & Arsip Nilai</b><br>Gunakan tombol <b>🔓 Buka Kunci</b> jika HP siswa mati mendadak, atau <b>↻ Ulangi</b> jika siswa terblokir pelanggaran 3x. Gunakan menu <b>📊 Arsip Nilai</b> untuk menyimpan nilai tiap jam dan mengunduhnya per kelas.
-    </div>
-    <div style="text-align:right">
-      <button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='none'">✓ Mengerti & Tutup</button>
-    </div>
-  </div>
-</div>
-  <div id="modal-edit-pkg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
+<div id="modal-edit-pkg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
   <div class="card" style="max-width:480px;margin:30px auto">
     <h2 style="margin:0 0 12px;font-size:18px;color:#1d4ed8">✏️ Edit Jadwal Ujian</h2>
     <input type="hidden" id="ed-id">
@@ -242,8 +222,29 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
     </div>
   </div>
 </div>
+
+<div id="modal-panduan" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;padding:20px;overflow-y:auto">
+  <div class="card" style="max-width:680px;margin:20px auto;line-height:1.55;font-size:13.5px">
+    <div class="flex" style="border-bottom:2px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px">
+      <h2 style="margin:0;font-size:18px;color:#1e3a8a">📖 Petunjuk Penggunaan Aplikasi CBT (Proktor & Admin)</h2>
+      <button type="button" class="b-red" onclick="document.getElementById('modal-panduan').style.display='none'">✕ Tutup</button>
+    </div>
+    <div style="background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #2563eb">
+      <b style="color:#1e3a8a">1. Persiapan Awal (H-1)</b><br>Unggah data siswa Excel (Kolom A = Nama, Kolom B = Kelas) di Kotak 3, lalu susun jadwal per mata pelajaran dan target kelas di Kotak 1 (Token otomatis dibuatkan oleh sistem).
+    </div>
+    <div style="background:#f0fdf4;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #16a34a">
+      <b style="color:#15803d">2. Pelaksanaan Multi-Kelas Paralel</b><br>Anda dapat mengklik tombol hijau <b>▶ Aktifkan</b> pada 3 jadwal kelas sekaligus (misal Kelas 7, 8, dan 9 bersamaan). Siswa otomatis menerima soal dan token sesuai kelasnya masing-masing.
+    </div>
+    <div style="background:#fff7ed;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #f97316">
+      <b style="color:#c2410c">3. Kendala Siswa & Arsip Nilai</b><br>Gunakan tombol <b>🔓 Buka Kunci</b> jika HP siswa mati mendadak, atau <b>↻ Ulangi</b> jika siswa terblokir pelanggaran 3x. Gunakan menu <b>📊 Arsip Nilai</b> untuk menyimpan nilai tiap jam dan mengunduhnya per kelas.
+    </div>
+    <div style="text-align:right">
+      <button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='none'">✓ Mengerti & Tutup</button>
+    </div>
+  </div>
+</div>
 <script>
-  const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
+const JSD='https://'+'cdn.jsdelivr.net'+'/npm/';
 function loadLib(u){return new Promise(function(ok,err){const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){err(new Error('Gagal memuat pustaka'));};document.head.appendChild(s);});}
 const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
@@ -367,7 +368,7 @@ async function muatSemua(){
       '<td style="font-weight:700;color:#1f2937">'+badgeAktif+p.subject_name+(p.target_class?' <span class="badge bg-gr">'+p.target_class+'</span>':'')+'</td>'+
       '<td><span class="badge bg-y">'+p.token+'</span> ('+p.duration_minutes+' mnt)</td>'+
       '<td>'+(p.questions_data?p.questions_data.length:0)+' Butir</td>'+
-      '<td style="text-align:right">'+btnToggle+' <button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
+      '<td style="text-align:right">'+btnToggle+' <button type="button" class="b-lgt" style="padding:6px 10px;font-size:12px" onclick="openEditPkg('+p.id+')">✏️ Edit</button> <button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
     }).join(''):'<tr><td colspan="5" style="text-align:center;color:#6b7280">Belum ada jadwal ujian tersimpan.</td></tr>';
     await refreshLive(false);
     const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
@@ -477,6 +478,24 @@ async function togglePkg(id,aktif){
   }catch(e){alert('Gagal mengubah status: '+e.message);}
 }
 async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
+function openEditPkg(id){
+  const p=pkgData.find(function(x){return x.id===id;});if(!p)return;
+  const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
+  document.getElementById('ed-kelas').innerHTML='<option value="">Semua Kelas</option>'+kUnik.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
+  document.getElementById('ed-id').value=p.id;document.getElementById('ed-mapel').value=p.subject_name;document.getElementById('ed-kelas').value=p.target_class||'';
+  document.getElementById('ed-tgl').value=p.exam_date;document.getElementById('ed-mulai').value=p.start_time;document.getElementById('ed-selesai').value=p.end_time;
+  document.getElementById('ed-token').value=p.token;document.getElementById('ed-dur').value=p.duration_minutes;
+  document.getElementById('modal-edit-pkg').style.display='block';
+}
+async function saveEditPkg(){
+  const id=document.getElementById('ed-id').value,mp=document.getElementById('ed-mapel').value.trim(),kl=document.getElementById('ed-kelas').value;
+  const tg=document.getElementById('ed-tgl').value,tk=document.getElementById('ed-token').value.trim().toUpperCase();
+  if(!mp||!tg||!tk)return alert('Mata Pelajaran, Tanggal, dan Token tidak boleh kosong!');
+  try{
+    await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{subject_name:mp,target_class:kl,exam_date:tg,start_time:document.getElementById('ed-mulai').value,end_time:document.getElementById('ed-selesai').value,token:tk,duration_minutes:parseInt(document.getElementById('ed-dur').value)||60}});
+    document.getElementById('modal-edit-pkg').style.display='none';alert('✓ Perubahan jadwal berhasil disimpan!');muatSemua();
+  }catch(e){alert('Gagal menyimpan perubahan: '+e.message);}
+}
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -510,7 +529,7 @@ async function openArsipModal(){
     const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
     document.getElementById('ar-kelas').innerHTML='<option value="">-- Semua Kelas ('+stData.length+' Siswa) --</option>'+kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
     document.getElementById('modal-arsip').style.display='block';
-      }catch(e){alert('Gagal memuat arsip: '+e.message);}
+  }catch(e){alert('Gagal memuat arsip: '+e.message);}
 }
 function downloadArsipCSV(){
   const pilSesi=document.getElementById('ar-sesi').value,pilKelas=document.getElementById('ar-kelas').value;
@@ -552,15 +571,6 @@ async function printKartuUjian(){
     const no='CBT-'+String(i+1).padStart(3,'0');
     const kopHtml='<div class="kop">'+(logoSrc?'<img src="'+logoSrc+'">':'')+'<div><b>'+sek+'</b><br><small>'+keg+' ('+tap+')</small></div></div>';
     if(jenis==='meja')return '<div class="kartu">'+kopHtml+'<div class="meja-box"><small style="color:#6b7280;font-size:10px">NOMOR MEJA PESERTA</small><div class="meja-no">'+no+'</div><div class="meja-nm">'+s.full_name+'</div><div class="meja-kl">Kelas: <b>'+s.class_name+'</b></div></div></div>';
-    return '<div class="kartu">'+kopHtml+'<div class="isi"><div>No: <b>'+no+'</b><br>Nama: <b>'+s.full_name+'</b><br>Kelas: <b>'+s.class_name+'</b><br>Token: <span class="tok">'+tok+'</span></div><div style="text-align:center">'+(qrSrc?'<img src="'+qrSrc+'" style="width:65px;height:65px">':'')+'<br><small style="font-size:8px">Scan Exambro</small></div></div><div class="foot">'+STUDENT_URL+'</div></div>';
-  }).join('');
-  d.body.appendChild(g);
-  setTimeout(function(){w.print();},400);
-}
-async function rstLog(id){if(confirm('Buka kunci perangkat?')){await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false}});refreshLive(false);}}
-async function rstUji(id){if(confirm('Ulangi ujian siswa ini?')){await sb('/student_answers?student_id=eq.'+id,{m:'DELETE'});await sb('/students?id=eq.'+id,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});refreshLive(false);}}
-async function resetAll(silent){if(!silent&&!confirm('Reset semua data ujian siswa?'))return;await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});if(!silent){alert('✓ Semua siswa di-reset!');refreshLive(false);}}
 </script>
 </body>
 </html>
-
