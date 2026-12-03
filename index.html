@@ -231,19 +231,45 @@ function bunyikanSirine(){
   }catch(e){}
 }
 
+let lastWarnTs=0,initH=window.innerHeight;
+
+function picuPelanggaran(alasan){
+  const now=Date.now();
+  if(now-lastWarnTs<2500)return;
+  lastWarnTs=now;
+  warnCount++;
+  bunyikanSirine();
+  if(navigator.vibrate)navigator.vibrate([600,200,600,200,900]);
+  if(warnCount>=3){
+    selesaiUjian(true);
+    setTimeout(function(){alert('SIRINE PELANGGARAN! '+alasan+' (3x). Ujian otomatis dikumpulkan!');},300);
+  }else{
+    setTimeout(function(){alert('🚨 PERINGATAN KERAS ('+warnCount+'/3): '+alasan+' Dilarang membuka pintasan, sidebar, atau aplikasi mengambang!');},150);
+  }
+}
+
 document.addEventListener('visibilitychange',function(){
   if(document.hidden&&curSiswa&&document.getElementById('view-exam').style.display==='block'){
-    warnCount++;
-    bunyikanSirine();
-    if(navigator.vibrate)navigator.vibrate([500,200,500,200,800]);
-    if(warnCount>=3){
-      selesaiUjian(true);
-      setTimeout(function(){alert('SIRINE PELANGGARAN! Anda keluar dari layar ujian 3 kali. Ujian otomatis dikumpulkan!');},300);
-    }else{
-      alert('🚨 PERINGATAN KERAS ('+warnCount+'/3): Dilarang pindah layar atau membuka aplikasi lain!');
-    }
+    picuPelanggaran('Anda keluar dari layar ujian.');
   }
 });
+
+window.addEventListener('blur',function(){
+  if(curSiswa&&document.getElementById('view-exam').style.display==='block'){
+    picuPelanggaran('Terdeteksi menyentuh pintasan / jendela mengambang.');
+  }
+});
+
+setInterval(function(){
+  if(curSiswa&&document.getElementById('view-exam').style.display==='block'){
+    if(!document.hasFocus()){
+      picuPelanggaran('Fokus layar berpindah ke aplikasi lain.');
+    }
+    if(window.innerHeight<initH*0.65){
+      picuPelanggaran('Terdeteksi membagi layar (Split Screen).');
+    }
+  }
+},1000);
 
 init();
 </script>
