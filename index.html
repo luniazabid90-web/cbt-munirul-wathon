@@ -29,6 +29,10 @@ button{width:100%;padding:13px;border:none;border-radius:8px;font-weight:700;fon
 </head>
 <body>
 <div id="view-login" class="box login-box">
+  <div style="text-align:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e5e7eb">
+    <img id="login-logo" src="" style="width:54px;height:54px;object-fit:contain;display:none;margin:0 auto 6px">
+    <div id="login-school" style="font-size:14px;font-weight:700;color:#1e3a8a;text-transform:uppercase"></div>
+  </div>
   <h1 id="exam-title" style="text-align:center;font-size:22px">Ujian Berbasis CBT</h1>
   <p id="exam-sub" style="text-align:center;font-size:13px;color:#6b7280;margin:0 0 18px">Pilih Kelas, Nama Lengkap & Masukkan Token Ujian</p>
   <label>Pilih Kelas</label>
@@ -98,6 +102,10 @@ function hitungSkorSekarang(){
 async function init(){
   try{
     const s=await sb('/exam_settings?id=eq.1&select=*');cfg=s.at(0);
+    if(cfg){
+      document.getElementById('login-school').innerText=cfg.school_name||'';
+      if(cfg.school_logo){const lg=document.getElementById('login-logo');lg.src=cfg.school_logo;lg.style.display='block';}
+    }
     activePkgs=(await sb('/exam_packages?is_active=eq.true&select=*'))||[];
     const tEl=document.getElementById('exam-title');
     if((!cfg||!cfg.is_active)&&!activePkgs.length){tEl.style.color='#dc2626';tEl.innerText='Ujian Belum Dibuka';document.getElementById('btn-mulai').disabled=true;return;}
@@ -224,77 +232,45 @@ function bunyikanSirine(){
     const ctx=new(window.AudioContext||window.webkitAudioContext)();
     if(ctx.state==='suspended')ctx.resume();
     const osc1=ctx.createOscillator(),osc2=ctx.createOscillator(),gain=ctx.createGain();
-    osc1.type='sawtooth';
-    osc2.type='square';
+    osc1.type='sawtooth';osc2.type='square';
     gain.gain.setValueAtTime(1.0,ctx.currentTime);
     osc1.connect(gain);osc2.connect(gain);gain.connect(ctx.destination);
     const now=ctx.currentTime;
-    const durasi=15; // 15 detik meraung keras
     for(let i=0;i<30;i++){
       const t=now+(i*0.5);
-      // Efek sirine ambulans naik-turun tajam (750 Hz <-> 1650 Hz)
-      osc1.frequency.setValueAtTime(750,t);
-      osc1.frequency.linearRampToValueAtTime(1650,t+0.25);
-      osc1.frequency.linearRampToValueAtTime(750,t+0.5);
-      osc2.frequency.setValueAtTime(1500,t);
-      osc2.frequency.linearRampToValueAtTime(850,t+0.25);
-      osc2.frequency.linearRampToValueAtTime(1500,t+0.5);
+      osc1.frequency.setValueAtTime(750,t);osc1.frequency.linearRampToValueAtTime(1650,t+0.25);osc1.frequency.linearRampToValueAtTime(750,t+0.5);
+      osc2.frequency.setValueAtTime(1500,t);osc2.frequency.linearRampToValueAtTime(850,t+0.25);osc2.frequency.linearRampToValueAtTime(1500,t+0.5);
     }
-    osc1.start(now);osc2.start(now);
-    osc1.stop(now+durasi);osc2.stop(now+durasi);
+    osc1.start(now);osc2.start(now);osc1.stop(now+15);osc2.stop(now+15);
   }catch(e){}
 }
 
 function tampilkanBannerDarurat(judul,pesan){
   let ov=document.getElementById('alarm-overlay');
   if(!ov){
-    ov=document.createElement('div');
-    ov.id='alarm-overlay';
+    ov=document.createElement('div');ov.id='alarm-overlay';
     ov.style.cssText='position:fixed;inset:0;background:#dc2626;color:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center';
     document.body.appendChild(ov);
   }
   ov.style.display='flex';
-  ov.innerHTML='<div style="font-size:64px;margin-bottom:10px">🚨</div>'+
-    '<h1 style="color:#fef08a;font-size:24px;margin:0 0 10px">'+judul+'</h1>'+
-    '<p style="font-size:16px;line-height:1.5;max-width:420px;margin:0 0 24px">'+pesan+'</p>'+
-    '<button type="button" id="btn-tutup-alarm" style="background:#fff;color:#dc2626;max-width:260px;font-size:16px" onclick="document.getElementById(\'alarm-overlay\').style.display=\'none\'">SAYA MENGERTI & LANJUTKAN</button>';
+  ov.innerHTML='<div style="font-size:64px;margin-bottom:10px">🚨</div><h1 style="color:#fef08a;font-size:24px;margin:0 0 10px">'+judul+'</h1><p style="font-size:16px;line-height:1.5;max-width:420px;margin:0 0 24px">'+pesan+'</p><button type="button" id="btn-tutup-alarm" style="background:#fff;color:#dc2626;max-width:260px;font-size:16px" onclick="document.getElementById(\'alarm-overlay\').style.display=\'none\'">SAYA MENGERTI & LANJUTKAN</button>';
 }
 
 function picuPelanggaran(alasan){
-  const now=Date.now();
-  if(now-lastWarnTs<3000)return;
-  lastWarnTs=now;
-  warnCount++;
-  bunyikanSirine();
+  const now=Date.now();if(now-lastWarnTs<3000)return;lastWarnTs=now;warnCount++;bunyikanSirine();
   if(navigator.vibrate)navigator.vibrate([1000,300,1000,300,1000,300,1000]);
   if(warnCount>=3){
     selesaiUjian(true);
     tampilkanBannerDarurat('UJIAN DIBLOKIR (3/3)!',alasan+' Anda telah melanggar 3 kali. Jawaban otomatis dikumpulkan dan alarm berbunyi 15 detik.');
-    const btn=document.getElementById('btn-tutup-alarm');
-    if(btn)btn.style.display='none';
+    const btn=document.getElementById('btn-tutup-alarm');if(btn)btn.style.display='none';
   }else{
     tampilkanBannerDarurat('🚨 PELANGGARAN ('+warnCount+'/3)!',alasan+' Dilarang membuka pintasan, split screen, atau aplikasi lain! Jika mencapai 3x ujian otomatis terkunci.');
   }
 }
 
-document.addEventListener('visibilitychange',function(){
-  if(document.hidden&&curSiswa&&document.getElementById('view-exam').style.display==='block'){
-    picuPelanggaran('Anda keluar dari layar ujian.');
-  }
-});
-
-window.addEventListener('blur',function(){
-  if(curSiswa&&document.getElementById('view-exam').style.display==='block'){
-    picuPelanggaran('Terdeteksi menyentuh pintasan / jendela mengambang.');
-  }
-});
-
-setInterval(function(){
-  if(curSiswa&&document.getElementById('view-exam').style.display==='block'){
-    if(!document.hasFocus())picuPelanggaran('Fokus layar berpindah ke aplikasi lain.');
-    if(window.innerHeight<initH*0.65)picuPelanggaran('Terdeteksi membagi layar (Split Screen).');
-  }
-},1000);
+document.addEventListener('visibilitychange',function(){if(document.hidden&&curSiswa&&document.getElementById('view-exam').style.display==='block')picuPelanggaran('Anda keluar dari layar ujian.');});
+window.addEventListener('blur',function(){if(curSiswa&&document.getElementById('view-exam').style.display==='block')picuPelanggaran('Terdeteksi menyentuh pintasan / jendela mengambang.');});
+setInterval(function(){if(curSiswa&&document.getElementById('view-exam').style.display==='block'){if(!document.hasFocus())picuPelanggaran('Fokus layar berpindah ke aplikasi lain.');if(window.innerHeight<initH*0.65)picuPelanggaran('Terdeteksi membagi layar (Split Screen).');}},1000);
 
 init();
 </script>
