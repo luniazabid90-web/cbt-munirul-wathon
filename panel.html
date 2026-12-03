@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v20)</title>
+<title>Panel Admin Ujian (v21)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -32,8 +32,13 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <body>
 <div class="container">
 <div class="card flex">
-<div><h1 style="margin:0;font-size:22px">Panel Kontrol Ujian Sekolah (v20)</h1>
-<p id="status-db" style="margin:4px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p></div>
+<div style="display:flex;align-items:center;gap:12px">
+  <img id="hdr-logo" src="" style="width:46px;height:46px;object-fit:contain;display:none;border-radius:6px">
+  <div>
+    <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v21)</h1>
+    <p id="status-db" style="margin:3px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p>
+  </div>
+</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='block'">📖 Petunjuk</button>
 <button type="button" class="b-lgt" onclick="muatSemua()">↻ Muat Ulang</button>
@@ -55,14 +60,26 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
   </div>
 </div>
 
-<div class="card grid4">
-<div><label class="lbl">Judul Umum Ujian</label><input type="text" id="set-title"></div>
-<div><label class="lbl">Token Cadangan</label><input type="text" id="set-token" style="text-transform:uppercase;font-weight:700"></div>
-<div><label class="lbl">Durasi Default & Portal</label><div style="display:flex;gap:6px">
-<input type="number" id="set-duration" style="width:80px">
-<select id="set-active"><option value="true">Aktif (Dibuka)</option><option value="false">Nonaktif (Ditutup)</option></select>
-</div></div>
-<button type="button" class="b-blue" onclick="saveSettings()">Simpan Pengaturan</button>
+<div class="card" style="border-left:4px solid #1e3a8a">
+  <h2 style="margin:0 0 12px;font-size:16px;color:#1e3a8a">🏫 Identitas Lembaga / Madrasah & Pengaturan Umum</h2>
+  <div class="grid4" style="margin-bottom:12px">
+    <div><label class="lbl">Nama Sekolah / Madrasah</label><input type="text" id="set-school" placeholder="Contoh: MTs Munirul Wathon"></div>
+    <div><label class="lbl">Upload Logo Lembaga (Opsional)</label><input type="file" id="set-logo-file" accept="image/*" onchange="previewSchoolLogo(this)"></div>
+    <div><label class="lbl">Judul Umum Ujian</label><input type="text" id="set-title"></div>
+    <div><label class="lbl">Token Cadangan & Portal</label><div style="display:flex;gap:6px">
+      <input type="text" id="set-token" style="text-transform:uppercase;font-weight:700">
+      <select id="set-active"><option value="true">Aktif</option><option value="false">Tutup</option></select>
+    </div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#6b7280">
+      <input type="hidden" id="set-logo-data">
+      <input type="hidden" id="set-duration" value="60">
+      <span>Logo otomatis muncul di Panel Admin, Layar Login Siswa, dan Cetak Kartu.</span>
+      <button type="button" class="b-lgt" style="padding:4px 8px;font-size:11px" onclick="hapusSchoolLogo()">Hapus Logo</button>
+    </div>
+    <button type="button" class="b-blue" onclick="saveSettings()">💾 Simpan Identitas & Pengaturan</button>
+  </div>
 </div>
 
 <div class="card" style="border-left:4px solid #7c3aed">
@@ -163,7 +180,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
       <option value="peserta">🪪 Kartu Peserta Ujian (Ada QR Code & Token)</option>
       <option value="meja">🪑 Kartu Nomor Meja (Nomor Besar untuk Tempel Meja)</option>
     </select>
-    <label class="lbl">Logo Sekolah / Madrasah (Opsional)</label>
+    <label class="lbl">Logo Sekolah / Madrasah (Kosongkan jika pakai Logo Lembaga)</label>
     <input type="file" id="k-logo" accept="image/*" style="margin-bottom:10px">
     <label class="lbl">Nama Sekolah / Madrasah</label>
     <input type="text" id="k-sekolah" value="MTs MUNIRUL WATHON" style="margin-bottom:10px">
@@ -230,7 +247,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
       <button type="button" class="b-red" onclick="document.getElementById('modal-panduan').style.display='none'">✕ Tutup</button>
     </div>
     <div style="background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #2563eb">
-      <b style="color:#1e3a8a">1. Persiapan Awal (H-1)</b><br>Unggah data siswa Excel (Kolom A = Nama, Kolom B = Kelas) di Kotak 3, lalu susun jadwal per mata pelajaran dan target kelas di Kotak 1 (Token otomatis dibuatkan oleh sistem).
+      <b style="color:#1e3a8a">1. Identitas Lembaga & Persiapan Awal (H-1)</b><br>Isi Nama Sekolah & unggah Logo pada kotak Identitas Lembaga, unggah data siswa Excel di Kotak 3, lalu susun jadwal per mata pelajaran dan target kelas di Kotak 1.
     </div>
     <div style="background:#f0fdf4;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #16a34a">
       <b style="color:#15803d">2. Pelaksanaan Multi-Kelas Paralel</b><br>Anda dapat mengklik tombol hijau <b>▶ Aktifkan</b> pada 3 jadwal kelas sekaligus (misal Kelas 7, 8, dan 9 bersamaan). Siswa otomatis menerima soal dan token sesuai kelasnya masing-masing.
@@ -349,6 +366,11 @@ async function muatSemua(){
     const s=await sb('/exam_settings?id=eq.1&select=*');const d=s.at(0);
     document.getElementById('set-title').value=d.title;document.getElementById('set-token').value=d.token;
     document.getElementById('set-duration').value=d.duration_minutes;document.getElementById('set-active').value=String(d.is_active);
+    const scName=d.school_name||'MTs MUNIRUL WATHON',scLogo=d.school_logo||'';
+    document.getElementById('set-school').value=scName;document.getElementById('set-logo-data').value=scLogo;
+    document.getElementById('hdr-school').innerText='CBT • '+scName;
+    const hImg=document.getElementById('hdr-logo');
+    if(scLogo){hImg.src=scLogo;hImg.style.display='block';}else{hImg.style.display='none';}
     pkgData=(await sb('/exam_packages?select=*&order=exam_date.asc,start_time.asc'))||[];
     const aktifList=pkgData.filter(function(p){return p.is_active;});
     if(aktifList.length){
@@ -385,10 +407,35 @@ function genTokenTKA(){
   const el=document.getElementById('pkg-token');if(el)el.value=res;
 }
 genTokenTKA();
+function previewSchoolLogo(inp){
+  const f=inp.files.item(0);if(!f)return;
+  const r=new FileReader();
+  r.onload=function(e){
+    const img=new Image();
+    img.onload=function(){
+      const c=document.createElement('canvas'),max=160,sc=Math.min(1,max/Math.max(img.width,img.height));
+      c.width=img.width*sc;c.height=img.height*sc;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const b64=c.toDataURL('image/png');
+      document.getElementById('set-logo-data').value=b64;
+      const hImg=document.getElementById('hdr-logo');hImg.src=b64;hImg.style.display='block';
+    };
+    img.src=e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function hapusSchoolLogo(){document.getElementById('set-logo-data').value='';document.getElementById('set-logo-file').value='';document.getElementById('hdr-logo').style.display='none';}
 async function saveSettings(){
   try{
-    await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{title:document.getElementById('set-title').value,token:document.getElementById('set-token').value.toUpperCase(),duration_minutes:parseInt(document.getElementById('set-duration').value),is_active:document.getElementById('set-active').value==='true'}});
-    alert('✓ Pengaturan disimpan!');muatSemua();
+    await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{
+      school_name:document.getElementById('set-school').value.trim()||'SEKOLAH',
+      school_logo:document.getElementById('set-logo-data').value,
+      title:document.getElementById('set-title').value,
+      token:document.getElementById('set-token').value.toUpperCase(),
+      duration_minutes:parseInt(document.getElementById('set-duration').value)||60,
+      is_active:document.getElementById('set-active').value==='true'
+    }});
+    alert('✓ Identitas Lembaga & Pengaturan disimpan!');muatSemua();
   }catch(e){alert('Gagal: '+e.message);}
 }
 async function readDocx(f){if(typeof mammoth==='undefined')await loadLib(JSD+'mammoth@1.6.0/mammoth.browser.min.js');return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}
@@ -549,6 +596,7 @@ function downloadArsipCSV(){
 function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
 function openKartuModal(){
   if(!stData.length)return alert('Data siswa masih kosong!');
+  document.getElementById('k-sekolah').value=document.getElementById('set-school').value||'MTs MUNIRUL WATHON';
   const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
   document.getElementById('k-kelas').innerHTML='<option value="">-- Semua Kelas ('+stData.length+' Siswa) --</option>'+kUnik.map(function(k){return '<option value="'+k+'">Kelas '+k+'</option>';}).join('');
   document.getElementById('modal-kartu').style.display='block';
@@ -556,7 +604,8 @@ function openKartuModal(){
 async function printKartuUjian(){
   const jenis=document.getElementById('k-jenis').value,sek=document.getElementById('k-sekolah').value||'SEKOLAH',keg=document.getElementById('k-kegiatan').value||'UJIAN CBT',tap=document.getElementById('k-tapel').value||'2026/2027';
   const pilKelas=document.getElementById('k-kelas').value,tok=document.getElementById('qr-token').innerText||'-';
-  const logoSrc=await readLogo(document.getElementById('k-logo').files.item(0));
+  const upLogo=await readLogo(document.getElementById('k-logo').files.item(0));
+  const logoSrc=upLogo||document.getElementById('set-logo-data').value||'';
   const cEl=document.querySelector('#qr-canvas canvas'),iEl=document.querySelector('#qr-canvas img');
   const qrSrc=cEl?cEl.toDataURL('image/png'):(iEl?iEl.src:'');
   const list=pilKelas?stData.filter(function(s){return s.class_name===pilKelas;}):stData;
