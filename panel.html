@@ -315,6 +315,24 @@ async function simpanKeArsip(judulMapel){
   });
   await sb('/exam_results',{m:'POST',b:rows});
 }
+async function arsipDanResetKelas(p){
+  const pesertaKelas=stData.filter(function(x){return !p.target_class||x.class_name===p.target_class;});
+  if(!pesertaKelas.length)return;
+  const tgl=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const jam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  const labelSesi=p.subject_name+(p.target_class?' ('+p.target_class+')':'')+' ('+tgl+' '+jam+')';
+  const rows=pesertaKelas.map(function(s){
+    const stAkhir=s.exam_status==='mengerjakan'?'selesai':s.exam_status;
+    return{exam_title:labelSesi,exam_date:tgl,student_name:s.full_name,class_name:s.class_name,exam_status:stAkhir,score:s.score||0};
+  });
+  await sb('/exam_results',{m:'POST',b:rows});
+  for(let k=0;k<pesertaKelas.length;k++){
+    const sid=pesertaKelas[k].id;
+    await sb('/student_answers?student_id=eq.'+sid,{m:'DELETE'});
+    await sb('/students?id=eq.'+sid,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});
+  }
+}
+
 async function cekAutoStopPaket(){
   const now=Date.now();let berubah=false;
   for(let i=0;i<pkgData.length;i++){
@@ -322,10 +340,7 @@ async function cekAutoStopPaket(){
     if(p.is_active&&p.exam_date&&p.end_time){
       const endP=new Date(p.exam_date+'T'+p.end_time+':00').getTime();
       if(now>endP){
-        const terjebak=stData.filter(function(x){return x.exam_status==='mengerjakan'&&(!p.target_class||x.class_name===p.target_class);});
-        for(let j=0;j<terjebak.length;j++){
-          await sb('/students?id=eq.'+terjebak[j].id,{m:'PATCH',b:{exam_status:'selesai',is_logged_in:false,finished_at:new Date().toISOString()}});
-        }
+        await arsipDanResetKelas(p);
         await sb('/exam_packages?id=eq.'+p.id,{m:'PATCH',b:{is_active:false}});
         berubah=true;
       }
@@ -516,8 +531,10 @@ async function togglePkg(id,aktif){
       await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{is_active:true}});
       alert('✓ Ujian "'+p.subject_name+'" '+(p.target_class?'('+p.target_class+') ':'')+'AKTIF dengan Token: '+p.token);
     }else{
+      if(!confirm('Akhiri sesi "'+p.subject_name+'"? Nilai siswa akan OTOMATIS DIARSIPKAN dan akun siswa OTOMATIS DI-RESET ke 0 untuk ujian berikutnya.'))return;
+      await arsipDanResetKelas(p);
       await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{is_active:false}});
-      alert('⏹ Ujian "'+p.subject_name+'" dinonaktifkan.');
+      alert('✓ Sesi "'+p.subject_name+'" selesai! Nilai sudah tersimpan di Arsip dan siswa telah di-reset ke 0.');
     }
     muatSemua();
   }catch(e){alert('Gagal mengubah status: '+e.message);}
