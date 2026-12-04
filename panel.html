@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v21)</title>
+<title>Panel Admin Ujian (v22)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -35,7 +35,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div style="display:flex;align-items:center;gap:12px">
   <img id="hdr-logo" src="" style="width:46px;height:46px;object-fit:contain;display:none;border-radius:6px">
   <div>
-    <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v21)</h1>
+    <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v22)</h1>
     <p id="status-db" style="margin:3px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p>
   </div>
 </div>
@@ -112,7 +112,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div id="prev-area" class="prev" style="display:none"></div>
 </div>
 <div class="card" style="border-left:4px solid #f97316;padding:0;overflow-x:auto">
-<div style="padding:16px 20px 8px"><h2 style="margin:0;font-size:17px;color:#c2410c">2. Daftar Jadwal Ujian Tersimpan (Bisa Aktif 3 Kelas Bersamaan)</h2></div>
+<div style="padding:16px 20px 8px"><h2 style="margin:0;font-size:17px;color:#c2410c">2. Daftar Jadwal Ujian Tersimpan (Auto-Arsip & Auto-Reset Saat Selesai)</h2></div>
 <table><thead><tr><th>Tanggal & Jam</th><th>Mata Pelajaran & Kelas</th><th>Token & Durasi</th><th>Jumlah Soal</th><th style="text-align:right">Tindakan</th></tr></thead>
 <tbody id="pkg-table"></tbody></table>
 </div>
@@ -200,7 +200,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div id="modal-arsip" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
   <div class="card" style="max-width:520px;margin:30px auto">
     <h2 style="margin:0 0 8px;font-size:18px;color:#15803d">📊 Arsip & Unduh Rekap Nilai Ujian</h2>
-    <p style="margin:0 0 14px;font-size:12px;color:#6b7280">Simpan nilai sesi ujian dan unduh per mata pelajaran atau per kelas.</p>
+    <p style="margin:0 0 14px;font-size:12px;color:#6b7280">Nilai otomatis diarsipkan setiap sesi ujian selesai. Pilih sesi mapel & kelas untuk unduh Excel.</p>
     <label class="lbl">1. Pilih Sesi / Mata Pelajaran</label>
     <select id="ar-sesi" style="margin-bottom:12px;font-weight:700"></select>
     <label class="lbl">2. Pilih Kelas</label>
@@ -253,7 +253,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
       <b style="color:#15803d">2. Pelaksanaan Multi-Kelas Paralel</b><br>Anda dapat mengklik tombol hijau <b>▶ Aktifkan</b> pada 3 jadwal kelas sekaligus (misal Kelas 7, 8, dan 9 bersamaan). Siswa otomatis menerima soal dan token sesuai kelasnya masing-masing.
     </div>
     <div style="background:#fff7ed;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #f97316">
-      <b style="color:#c2410c">3. Kendala Siswa & Arsip Nilai</b><br>Gunakan tombol <b>🔓 Buka Kunci</b> jika HP siswa mati mendadak, atau <b>↻ Ulangi</b> jika siswa terblokir pelanggaran 3x. Gunakan menu <b>📊 Arsip Nilai</b> untuk menyimpan nilai tiap jam dan mengunduhnya per kelas.
+      <b style="color:#c2410c">3. Auto-Arsip & Auto-Reset Otomatis</b><br>Begitu jam selesai tiba (atau saat tombol <b>⏹ Nonaktifkan</b> diklik), nilai siswa otomatis tersimpan ke <b>📊 Arsip Nilai</b> dan akun siswa otomatis di-reset ke 0 agar siap untuk sesi ujian berikutnya.
     </div>
     <div style="text-align:right">
       <button type="button" class="b-blue" onclick="document.getElementById('modal-panduan').style.display='none'">✓ Mengerti & Tutup</button>
@@ -267,7 +267,7 @@ const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const STUDENT_URL='https://'+'cbt-munirul-wathon'+'.vercel.app';
 const NL=String.fromCharCode(10);
-let stData=[],qList=[],pkgData=[],arsipList=[];
+let stData=[],qList=[],pkgData=[],arsipList=[],isAutoRunning=false;
 
 async function initQR(title,token){
   document.getElementById('qr-link').innerText=STUDENT_URL;
@@ -332,21 +332,24 @@ async function arsipDanResetKelas(p){
     await sb('/students?id=eq.'+sid,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});
   }
 }
-
 async function cekAutoStopPaket(){
-  const now=Date.now();let berubah=false;
-  for(let i=0;i<pkgData.length;i++){
-    const p=pkgData[i];
-    if(p.is_active&&p.exam_date&&p.end_time){
-      const endP=new Date(p.exam_date+'T'+p.end_time+':00').getTime();
-      if(now>endP){
-        await arsipDanResetKelas(p);
-        await sb('/exam_packages?id=eq.'+p.id,{m:'PATCH',b:{is_active:false}});
-        berubah=true;
+  if(isAutoRunning)return;
+  isAutoRunning=true;
+  try{
+    const now=Date.now();let berubah=false;
+    for(let i=0;i<pkgData.length;i++){
+      const p=pkgData[i];
+      if(p.is_active&&p.exam_date&&p.end_time){
+        const endP=new Date(p.exam_date+'T'+p.end_time+':00').getTime();
+        if(now>endP){
+          await arsipDanResetKelas(p);
+          await sb('/exam_packages?id=eq.'+p.id,{m:'PATCH',b:{is_active:false}});
+          berubah=true;
+        }
       }
     }
-  }
-  if(berubah)muatSemua();
+    if(berubah)muatSemua();
+  }finally{isAutoRunning=false;}
 }
 async function refreshLive(silent){
   const el=document.getElementById('status-db');
@@ -372,7 +375,7 @@ async function refreshLive(silent){
     fkEl.value=curFk;
     renderSiswaTable();
     const jam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    document.getElementById('live-info').innerText='Terakhir diperbarui otomatis pukul '+jam+' WIB • Auto-Stop aktif';
+    document.getElementById('live-info').innerText='Terakhir diperbarui otomatis pukul '+jam+' WIB • Auto-Arsip & Reset aktif';
     if(!silent){el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';}
   }catch(e){if(!silent){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}}
 }
@@ -613,17 +616,10 @@ function downloadArsipCSV(){
   }
   if(pilKelas){dataCetak=dataCetak.filter(function(r){return r.class_name===pilKelas;});namaFile+='_Kelas_'+pilKelas;}
   if(!dataCetak.length)return alert('Tidak ada data nilai pada pilihan tersebut.');
-  let csv='LEMBAGA,"'+sekolah+'"'+NL;
-  csv+='MATA PELAJARAN / SESI,"'+labelMapel+'"'+NL;
-  csv+='KELAS,"'+(pilKelas?'Kelas '+pilKelas:'Semua Kelas')+'"'+NL+NL;
+  let csv='LEMBAGA,"'+sekolah+'"'+NL+'MATA PELAJARAN / SESI,"'+labelMapel+'"'+NL+'KELAS,"'+(pilKelas?'Kelas '+pilKelas:'Semua Kelas')+'"'+NL+NL;
   csv+='No,Nama Lengkap,Kelas,Mata Pelajaran,Status,Nilai'+NL;
-  dataCetak.forEach(function(s,idx){
-    csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.mapel+'","'+s.exam_status+'",'+s.score+NL;
-  });
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=namaFile+'.csv';
-  a.click();
+  dataCetak.forEach(function(s,idx){csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.mapel+'","'+s.exam_status+'",'+s.score+NL;});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=namaFile+'.csv';a.click();
 }
 function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
 function openKartuModal(){
