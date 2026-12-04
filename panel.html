@@ -578,20 +578,35 @@ async function openArsipModal(){
 }
 function downloadArsipCSV(){
   const pilSesi=document.getElementById('ar-sesi').value,pilKelas=document.getElementById('ar-kelas').value;
-  let dataCetak=[],namaFile='Rekap_Nilai';
+  const sekolah=document.getElementById('set-school').value||'MTs MUNIRUL WATHON';
+  let dataCetak=[],namaFile='Rekap_Nilai',labelMapel='';
   if(pilSesi==='__AKTIF__'){
-    const jdl=document.getElementById('qr-title').innerText||'Ujian_Aktif';
-    namaFile='Nilai_'+jdl.replace(/[^a-zA-Z0-9]/g,'_');
-    dataCetak=stData.map(function(s){return{student_name:s.full_name,class_name:s.class_name,exam_status:s.exam_status,score:s.score};});
+    labelMapel=document.getElementById('qr-title').innerText||'Ujian_Aktif';
+    namaFile='Nilai_'+labelMapel.replace(/[^a-zA-Z0-9]/g,'_');
+    dataCetak=stData.map(function(s){
+      const pkgKelas=pkgData.find(function(p){return p.is_active&&p.target_class===s.class_name;});
+      return{student_name:s.full_name,class_name:s.class_name,mapel:pkgKelas?pkgKelas.subject_name:labelMapel,exam_status:s.exam_status,score:s.score};
+    });
   }else{
+    labelMapel=pilSesi;
     namaFile='Nilai_'+pilSesi.replace(/[^a-zA-Z0-9]/g,'_');
-    dataCetak=arsipList.filter(function(r){return r.exam_title===pilSesi;});
+    dataCetak=arsipList.filter(function(r){return r.exam_title===pilSesi;}).map(function(r){
+      return{student_name:r.student_name,class_name:r.class_name,mapel:r.exam_title,exam_status:r.exam_status,score:r.score};
+    });
   }
   if(pilKelas){dataCetak=dataCetak.filter(function(r){return r.class_name===pilKelas;});namaFile+='_Kelas_'+pilKelas;}
   if(!dataCetak.length)return alert('Tidak ada data nilai pada pilihan tersebut.');
-  let csv='No,Nama Lengkap,Kelas,Status,Nilai'+NL;
-  dataCetak.forEach(function(s,idx){csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.exam_status+'",'+s.score+NL;});
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=namaFile+'.csv';a.click();
+  let csv='LEMBAGA,"'+sekolah+'"'+NL;
+  csv+='MATA PELAJARAN / SESI,"'+labelMapel+'"'+NL;
+  csv+='KELAS,"'+(pilKelas?'Kelas '+pilKelas:'Semua Kelas')+'"'+NL+NL;
+  csv+='No,Nama Lengkap,Kelas,Mata Pelajaran,Status,Nilai'+NL;
+  dataCetak.forEach(function(s,idx){
+    csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.mapel+'","'+s.exam_status+'",'+s.score+NL;
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=namaFile+'.csv';
+  a.click();
 }
 function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
 function openKartuModal(){
