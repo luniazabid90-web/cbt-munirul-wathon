@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v22)</title>
+<title>Panel Admin Ujian (v23)</title>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
 .container{max-width:1050px;margin:0 auto}
@@ -35,7 +35,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
 <div style="display:flex;align-items:center;gap:12px">
   <img id="hdr-logo" src="" style="width:46px;height:46px;object-fit:contain;display:none;border-radius:6px">
   <div>
-    <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v22)</h1>
+    <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v23)</h1>
     <p id="status-db" style="margin:3px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p>
   </div>
 </div>
@@ -81,15 +81,14 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
     <button type="button" class="b-blue" onclick="saveSettings()">💾 Simpan Identitas & Pengaturan</button>
   </div>
 </div>
-
 <div class="card" style="border-left:4px solid #7c3aed">
 <div class="flex" style="margin-bottom:12px">
 <div><h2 style="margin:0;font-size:17px;color:#5b21b6">1. Siapkan Bank Soal & Jadwal (Bisa Multi-Kelas)</h2>
-<p style="margin:3px 0 0;font-size:12px;color:#6b7280">Pilih mata pelajaran, target kelas, tanggal & jam, lalu unggah soal (.pdf/.docx) + kunci (.xlsx).</p></div>
+<p style="margin:3px 0 0;font-size:12px;color:#6b7280">Pilih target kelas terlebih dahulu agar sistem otomatis mengambil tab kunci Excel sesuai kelasnya.</p></div>
 <span id="q-count" class="badge bg-gr">Soal Umum: 0</span></div>
 <div class="grid4" style="margin-bottom:12px">
 <div><label class="lbl">Mata Pelajaran & Target Kelas</label><div style="display:flex;gap:6px">
-<input type="text" id="pkg-mapel" placeholder="Contoh: Bahasa Indonesia">
+<input type="text" id="pkg-mapel" placeholder="Contoh: PJOK 7">
 <select id="pkg-kelas" style="width:125px"><option value="">Semua Kelas</option></select>
 </div></div>
 <div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl"></div>
@@ -247,7 +246,7 @@ td{padding:12px;border-bottom:1px solid #e5e7eb}
       <button type="button" class="b-red" onclick="document.getElementById('modal-panduan').style.display='none'">✕ Tutup</button>
     </div>
     <div style="background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #2563eb">
-      <b style="color:#1e3a8a">1. Identitas Lembaga & Persiapan Awal (H-1)</b><br>Isi Nama Sekolah & unggah Logo pada kotak Identitas Lembaga, unggah data siswa Excel di Kotak 3, lalu susun jadwal per mata pelajaran dan target kelas di Kotak 1.
+      <b style="color:#1e3a8a">1. Identitas Lembaga & Multi-Sheet Kunci Excel</b><br>Isi Nama Sekolah & unggah Logo pada kotak Identitas Lembaga. Saat membuat jadwal, pilih <b>Target Kelas</b> terlebih dahulu sebelum memproses file Excel kunci agar sistem otomatis mengambil tab kunci yang sesuai kelasnya.
     </div>
     <div style="background:#f0fdf4;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #16a34a">
       <b style="color:#15803d">2. Pelaksanaan Multi-Kelas Paralel</b><br>Anda dapat mengklik tombol hijau <b>▶ Aktifkan</b> pada 3 jadwal kelas sekaligus (misal Kelas 7, 8, dan 9 bersamaan). Siswa otomatis menerima soal dan token sesuai kelasnya masing-masing.
@@ -267,7 +266,7 @@ const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const STUDENT_URL='https://'+'cbt-munirul-wathon'+'.vercel.app';
 const NL=String.fromCharCode(10);
-let stData=[],qList=[],pkgData=[],arsipList=[],isAutoRunning=false;
+let stData=[],qList=[],pkgData=[],arsipList=[],isAutoRunning=false,lastSheetUsed='';
 
 async function initQR(title,token){
   document.getElementById('qr-link').innerText=STUDENT_URL;
@@ -468,8 +467,24 @@ async function readPdf(f){
 async function readXlsx(f){
   if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const km={};
-  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
+  const kl=String(document.getElementById('pkg-kelas').value||'').trim().toUpperCase();
+  let chosenName=wb.SheetNames[0];
+  if(kl && wb.SheetNames.length>1){
+    const numMatch=kl.match(/\d+/);
+    const numStr=numMatch?numMatch[0]:kl;
+    const romanMap={'7':'VII','8':'VIII','9':'IX','10':'X','11':'XI','12':'XII'};
+    const romStr=romanMap[numStr]||'';
+    const found=wb.SheetNames.find(function(n){
+      const up=n.toUpperCase();
+      return up===kl || up.includes(numStr) || (romStr && new RegExp('\\b'+romStr+'\\b').test(up));
+    });
+    if(found)chosenName=found;
+    else if(numStr==='8' && wb.SheetNames[1])chosenName=wb.SheetNames[1];
+    else if(numStr==='9' && wb.SheetNames[2])chosenName=wb.SheetNames[2];
+  }
+  lastSheetUsed=chosenName;
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[chosenName],{header:1});const km={};
+  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r[0]).trim()),ans=String(r[1]||'').trim().toUpperCase(),pt=r[2]!==undefined&&!isNaN(parseFloat(r[2]))?parseFloat(r[2]):null;
     if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
@@ -500,7 +515,7 @@ async function processFiles(){
     const dp=parseFloat((100/ex.length).toFixed(2));
     qList=ex.map(function(q){const k=km[q.n]||{a:'A',p:dp};return{n:q.n,q:q.q,a:q.a||'-',b:q.b||'-',c:q.c||'-',d:q.d||'-',ans:k.a,pts:k.p!==null?k.p:dp,hk:!!km[q.n]};});
     const pv=document.getElementById('prev-area');pv.style.display='block';
-    pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal:</div>'+qList.map(function(q){
+    pv.innerHTML='<div style="font-weight:700;color:#15803d;margin-bottom:8px">✓ Berhasil membaca '+qList.length+' soal (Tab Kunci Excel: '+lastSheetUsed+'):</div>'+qList.map(function(q){
       return '<div class="qi"><b>'+q.n+'. '+q.q+'</b><br>A. '+q.a+' | B. '+q.b+' | C. '+q.c+' | D. '+q.d+'<br><span style="color:'+(q.hk?'#2563eb':'#dc2626')+';font-weight:700">Kunci: '+q.ans+' | Poin: '+q.pts+'</span></div>';
     }).join('');
     document.getElementById('btn-sched').style.display='inline-block';document.getElementById('btn-save').style.display='inline-block';
