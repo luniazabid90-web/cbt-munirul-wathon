@@ -657,7 +657,7 @@ function openEditPkg(id){
   const sel=document.getElementById('ed-kelas');sel.innerHTML='';
   const oAll=document.createElement('option');oAll.value='';oAll.textContent='Semua Kelas';sel.appendChild(oAll);
   kUnik.forEach(function(k){const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o);});
-  document.getElementById('ed-id').value=p.id;document.getElementById('ed-mapel
+  document.getElementById('ed-
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -909,6 +909,8 @@ async function downloadLegerXLSX(hanyaKelasAktif){
     const wb=XLSX.utils.book_new();
     const sortMode=document.getElementById('lg-sort')?document.getElementById('lg-sort').value:'name';
     const targetKelasList=hanyaKelasAktif?new Array(document.getElementById('lg-filter-kelas').value):data.kelasUrut;
+    const rxSheet=new RegExp('[\\\\/?*:]+','g');
+    const rxFile=new RegExp('[^a-zA-Z0-9_-]','g');
 
     targetKelasList.forEach(function(kl){
       const listSiswa=(data.perKelas[kl]||new Array()).slice();
@@ -935,13 +937,13 @@ async function downloadLegerXLSX(hanyaKelasAktif){
         .concat(data.mapelSet.map(function(m){return {wch:Math.max(12,m.length+3)};}))
         .concat(new Array({wch:10},{wch:11},{wch:11}));
 
-      const sheetName=('Kelas '+kl).replace(/[\\/?*:]/g,'_').substring(0,31);
+      const sheetName=('Kelas '+kl).replace(rxSheet,'_').substring(0,31);
       XLSX.utils.book_append_sheet(wb,ws,sheetName);
     });
 
     if(!wb.SheetNames.length)return alert('Tidak ada data siswa untuk dibuatkan leger.');
     const tglFile=new Date().toISOString().slice(0,10);
-    const labelFile=targetKelasList.length===1 ? 'Kelas_'+targetKelasList.at(0).replace(/[^a-zA-Z0-9_-]/g,'_') : 'Semua_Kelas';
+    const labelFile=targetKelasList.length===1 ? 'Kelas_'+String(targetKelasList.at(0)).replace(rxFile,'_') : 'Semua_Kelas';
     XLSX.writeFile(wb,'Leger_Nilai_'+labelFile+'_'+tglFile+'.xlsx');
   }catch(e){alert('Gagal membuat leger Excel: '+e.message);}
 }
@@ -1017,4 +1019,3 @@ async function resetAll(silent){if(!silent&&!confirm('Reset semua data ujian sis
 </script>
 </body>
 </html>
-
