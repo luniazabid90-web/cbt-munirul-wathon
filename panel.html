@@ -1062,7 +1062,6 @@ function printArsipPDF(){
   d.body.appendChild(buatTtdPDF(d,'Proktor Ujian'));
   setTimeout(function(){w.print();},400);
 }
-
 function printLegerPDF(hanyaKelasAktif){
   const data=buildLegerData();
   if(!data)return;
@@ -1096,6 +1095,22 @@ function printLegerPDF(hanyaKelasAktif){
       const tdNo=d.createElement('td');tdNo.style.textAlign='center';tdNo.textContent=idx+1;tr.appendChild(tdNo);
       const tdNm=d.createElement('td');tdNm.textContent=s.name;tr.appendChild(tdNm);
       const tdKl=d.createElement('td');tdKl.style.textAlign='center';tdKl.textContent=s.kelas;tr.appendChild(tdKl);
+      data.mapelSet.forEach(function(mp){
+        const tdM=d.createElement('td');tdM.style.textAlign='center';tdM.textContent=s.scores[mp]!==undefined?s.scores[mp]:0;tr.appendChild(tdM);
+      });
+      const tdTot=d.createElement('td');tdTot.style.cssText='text-align:center;font-weight:700;background:#f8fafc';tdTot.textContent=s.total;tr.appendChild(tdTot);
+      const tdRt=d.createElement('td');tdRt.style.cssText='text-align:center;font-weight:700;background:#f0fdf4';tdRt.textContent=s.rata;tr.appendChild(tdRt);
+      const tdRk=d.createElement('td');tdRk.style.cssText='text-align:center;font-weight:700';tdRk.textContent=s.rank;tr.appendChild(tdRk);
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);sec.appendChild(tbl);
+    sec.appendChild(buatTtdPDF(d,'Wali Kelas '+kl));
+    d.body.appendChild(sec);
+  });
+
+  setTimeout(function(){w.print();},400);
+}
+
 function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
 
 function openKartuModal(){
