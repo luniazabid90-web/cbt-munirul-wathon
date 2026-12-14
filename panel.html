@@ -324,7 +324,7 @@ const API='https://'+'kklcktoijinayuhpxiqk'+'.supabase.co'+'/rest/v1';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrbGNrdG9pamluYXl1aHB4aXFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDU4MTUsImV4cCI6MjExMTQ4MTgxNX0.071TTdjVSHnEG6WrwjRqLkMttR7yvt3FKivGDYGNelA';
 const STUDENT_URL='https://'+'cbt-munirul-wathon'+'.vercel.app';
 const NL=String.fromCharCode(10);
-let stData=[],qList=[],pkgData=[],arsipList=[],isAutoRunning=false,lastSheetUsed='',doneAutoIds={},legerCache=null;
+let stData=new Array(),qList=new Array(),pkgData=new Array(),arsipList=new Array(),isAutoRunning=false,lastSheetUsed='',doneAutoIds={},legerCache=null;
 
 function cekPinAdmin(){
   const inp=document.getElementById('inp-admin-pin').value.trim();
@@ -389,7 +389,7 @@ async function arsipDanResetKelas(p,hanyaJikaAda){
     await sb('/exam_results',{m:'POST',b:rows});
   }
   for(let k=0;k<pesertaKelas.length;k++){
-    const sid=pesertaKelas[k].id;
+    const sid=pesertaKelas.at(k).id;
     await sb('/student_answers?student_id=eq.'+sid,{m:'DELETE'});
     await sb('/students?id=eq.'+sid,{m:'PATCH',b:{is_logged_in:false,exam_status:'belum_mulai',started_at:null,finished_at:null,score:0}});
   }
@@ -401,7 +401,7 @@ async function cekAutoStopPaket(){
   try{
     const now=Date.now();let berubah=false;
     for(let i=0;i<pkgData.length;i++){
-      const p=pkgData[i];
+      const p=pkgData.at(i);
       if(p.is_active && p.exam_date && p.end_time && !doneAutoIds[p.id]){
         const endP=new Date(p.exam_date+'T'+p.end_time+':00').getTime();
         if(!isNaN(endP) && now>endP){
@@ -422,9 +422,9 @@ async function refreshLive(silent){
   try{
     const ql=await sb('/questions?select=id');
     document.getElementById('q-count').innerText='Soal Umum: '+(ql?ql.length:0)+' Butir';
-    stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||[];
+    stData=(await sb('/students?select=*&order=class_name.asc,full_name.asc'))||new Array();
     await cekAutoStopPaket();
-    let cAktif=0,cSelesai=0,cBelum=0;const kUnik=[];
+    let cAktif=0,cSelesai=0,cBelum=0;const kUnik=new Array();
     stData.forEach(function(x){
       if(x.exam_status==='mengerjakan')cAktif++;
       else if(x.exam_status==='selesai')cSelesai++;
@@ -457,7 +457,7 @@ async function muatSemua(){
     document.getElementById('hdr-school').innerText='CBT • '+scName;
     const hImg=document.getElementById('hdr-logo');
     if(scLogo){hImg.src=scLogo;hImg.style.display='block';}else{hImg.style.display='none';}
-    pkgData=(await sb('/exam_packages?select=*&order=exam_date.asc,start_time.asc'))||[];
+    pkgData=(await sb('/exam_packages?select=*&order=exam_date.asc,start_time.asc'))||new Array();
     const aktifList=pkgData.filter(function(p){return p.is_active;});
     if(aktifList.length){
       initQR(aktifList.map(function(p){return p.subject_name;}).join(' | '),aktifList.map(function(p){return (p.target_class?p.target_class+': ':'')+p.token;}).join(' • '));
@@ -479,7 +479,7 @@ async function muatSemua(){
         '<td style="text-align:right">'+btnToggle+' <button type="button" class="b-lgt" style="padding:6px 10px;font-size:12px" onclick="openEditPkg('+p.id+')">✏️ Edit</button> <button type="button" class="b-red" onclick="delPkg('+p.id+')">Hapus</button></td></tr>';
     }).join(''):'<tr><td colspan="5" style="text-align:center;color:#6b7280">Belum ada jadwal ujian tersimpan.</td></tr>';
     await refreshLive(false);
-    const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
+    const kUnik=new Array();stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
     const pkEl=document.getElementById('pkg-kelas'),curPk=pkEl.value;
     pkEl.innerHTML='<option value="">Semua Kelas</option>'+kUnik.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
     pkEl.value=curPk;
@@ -544,10 +544,10 @@ async function readXlsx(f){
   if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
   const kl=String(document.getElementById('pkg-kelas').value||'').trim().toUpperCase();
-  let chosenName=wb.SheetNames[0];
+  let chosenName=wb.SheetNames.at(0);
   if(kl && wb.SheetNames.length>1){
     const numMatch=kl.match(/\d+/);
-    const numStr=numMatch?numMatch[0]:kl;
+    const numStr=numMatch?numMatch.at(0):kl;
     const romanMap={'7':'VII','8':'VIII','9':'IX','10':'X','11':'XI','12':'XII'};
     const romStr=romanMap[numStr]||'';
     const found=wb.SheetNames.find(function(n){
@@ -555,19 +555,19 @@ async function readXlsx(f){
       return up===kl || up.includes(numStr) || (romStr && new RegExp('\\b'+romStr+'\\b').test(up));
     });
     if(found)chosenName=found;
-    else if(numStr==='8' && wb.SheetNames[1])chosenName=wb.SheetNames[1];
-    else if(numStr==='9' && wb.SheetNames[2])chosenName=wb.SheetNames[2];
+    else if(numStr==='8' && wb.SheetNames.at(1))chosenName=wb.SheetNames.at(1);
+    else if(numStr==='9' && wb.SheetNames.at(2))chosenName=wb.SheetNames.at(2);
   }
   lastSheetUsed=chosenName;
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[chosenName],{header:1});const km={};
-  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r[0]).trim()),ans=String(r[1]||'').trim().toUpperCase(),pt=r[2]!==undefined&&!isNaN(parseFloat(r[2]))?parseFloat(r[2]):null;
-  if(!isNaN(no)&&['A','B','C','D'].includes(ans))km[no]={a:ans,p:pt};});
+  rows.forEach(function(r){if(!r||r.length<2)return;const no=parseInt(String(r.at(0)).trim()),ans=String(r.at(1)||'').trim().toUpperCase(),pt=r.at(2)!==undefined&&!isNaN(parseFloat(r.at(2)))?parseFloat(r.at(2)):null;
+  if(!isNaN(no)&&new Array('A','B','C','D').includes(ans))km[no]={a:ans,p:pt};});
   return km;
 }
 function parseQ(raw){
   const norm=raw.replace(/\s+([A-Ea-e])[\.\)]\s+/g,NL+'$1. ');
   const lines=norm.split(NL).map(function(l){return l.trim().replace(/^(\d)\s+(\d)(?=[\.\)\s]|$)/,'$1$2');}).filter(function(l){return l!=='';});
-  const qs=[];let cur=null,opt=null,autoN=0;
+  const qs=new Array();let cur=null,opt=null,autoN=0;
   const qr=new RegExp('^(\\d+)(?:[\\.\\)]|\\s+|$)\\s*(.*)$'),or=new RegExp('^([A-Ea-e])(?:[\\.\\)]|\\s+)\\s*(.*)$');
   for(let i=0;i<lines.length;i++){
     const ln=lines.at(i);if(ln==='E'||ln==='e')continue;
@@ -624,31 +624,27 @@ async function togglePkg(id,aktif){
         if(!p.target_class || !x.target_class)return true;
         return x.target_class===p.target_class;
       });
-
       if(bentrok.length){
         const namaBentrok=bentrok.map(function(b){return b.subject_name+(b.target_class?' ('+b.target_class+')':'');}).join(', ');
-        if(!confirm('Ujian "'+namaBentrok+'" masih berstatus AKTIF.\n\nMengaktifkan "'+p.subject_name+'" akan otomatis MENGAKHIRI & MENGARSIPKAN nilai ujian sebelumnya agar tidak bentrok saat jam selesai tiba.\n\nLanjutkan?'))return;
+        if(!confirm('Ujian "'+namaBentrok+'" masih berstatus AKTIF.\n\nMengaktifkan "'+p.subject_name+'" akan otomatis MENGAKHIRI & MENGARSIPKAN nilai ujian sebelumnya agar tidak bentrok.\n\nLanjutkan?'))return;
       }
-
       delete doneAutoIds[id];
-
       for(let i=0;i<bentrok.length;i++){
-        doneAutoIds[bentrok[i].id]=true;
-        await sb('/exam_packages?id=eq.'+bentrok[i].id,{m:'PATCH',b:{is_active:false}});
-        await arsipDanResetKelas(bentrok[i],true);
+        const bItem=bentrok.at(i);
+        doneAutoIds[bItem.id]=true;
+        await sb('/exam_packages?id=eq.'+bItem.id,{m:'PATCH',b:{is_active:false}});
+        await arsipDanResetKelas(bItem,true);
       }
-
       await arsipDanResetKelas(p,true);
-
       await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{is_active:true}});
       await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{is_active:true}});
-      alert('✓ Ujian "'+p.subject_name+'" '+(p.target_class?'(Kelas '+p.target_class+') ':'')+'AKTIF dengan Token: '+p.token+'\n(Ujian sebelumnya telah otomatis diarsipkan & ditutup).');
+      alert('✓ Ujian "'+p.subject_name+'" '+(p.target_class?'(Kelas '+p.target_class+') ':'')+'AKTIF dengan Token: '+p.token);
     }else{
       if(!confirm('Akhiri sesi "'+p.subject_name+'"? Nilai siswa akan OTOMATIS DIARSIPKAN dan akun siswa OTOMATIS DI-RESET ke 0.'))return;
       doneAutoIds[id]=true;
       await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{is_active:false}});
       await arsipDanResetKelas(p,false);
-      alert('✓ Sesi "'+p.subject_name+'" selesai! Nilai sudah tersimpan di Arsip dan siswa telah di-reset ke 0.');
+      alert('✓ Sesi "'+p.subject_name+'" selesai! Nilai sudah tersimpan di Arsip.');
     }
     await muatSemua();
   }catch(e){alert('Gagal mengubah status: '+e.message);}
@@ -657,26 +653,11 @@ async function togglePkg(id,aktif){
 async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
 function openEditPkg(id){
   const p=pkgData.find(function(x){return String(x.id)===String(id);});if(!p)return;
-  const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
+  const kUnik=new Array();stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
   const sel=document.getElementById('ed-kelas');sel.innerHTML='';
   const oAll=document.createElement('option');oAll.value='';oAll.textContent='Semua Kelas';sel.appendChild(oAll);
-  kUnik.forEach(function(k){const o=document.createElement('option');o.value=k;o
-.textContent=k;sel.appendChild(o);});
-  document.getElementById('ed-id').value=p.id;document.getElementById('ed-mapel').value=p.subject_name;document.getElementById('ed-kelas').value=p.target_class||'';
-  document.getElementById('ed-tgl').value=p.exam_date;document.getElementById('ed-mulai').value=p.start_time;document.getElementById('ed-selesai').value=p.end_time;
-  document.getElementById('ed-token').value=p.token;document.getElementById('ed-dur').value=p.duration_minutes;
-  document.getElementById('modal-edit-pkg').style.display='block';
-}
-async function saveEditPkg(){
-  const id=document.getElementById('ed-id').value,mp=document.getElementById('ed-mapel').value.trim(),kl=document.getElementById('ed-kelas').value;
-  const tg=document.getElementById('ed-tgl').value,tk=document.getElementById('ed-token').value.trim().toUpperCase();
-  if(!mp||!tg||!tk)return alert('Mata Pelajaran, Tanggal, dan Token tidak boleh kosong!');
-  try{
-    delete doneAutoIds[id];
-    await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{subject_name:mp,target_class:kl,exam_date:tg,start_time:document.getElementById('ed-mulai').value,end_time:document.getElementById('ed-selesai').value,token:tk,duration_minutes:parseInt(document.getElementById('ed-dur').value)||60}});
-    document.getElementById('modal-edit-pkg').style.display='none';alert('✓ Perubahan jadwal berhasil disimpan!');muatSemua();
-  }catch(e){alert('Gagal menyimpan perubahan: '+e.message);}
-}
+  kUnik.forEach(function(k){const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o);});
+  document.getElementById('ed-id').value=p.id;document.getElementById('ed-mapel
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -774,7 +755,6 @@ function downloadArsipCSV(){
   dataCetak.forEach(function(s,idx){csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.mapel+'","'+s.exam_status+'",'+s.score+NL;});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Rekap_Nilai_Terpilih.csv';a.click();
 }
-
 function bersihkanNamaMapel(judul){
   let s=String(judul||'');
   if(s.includes('|'))s=s.split('|').at(0);
@@ -858,6 +838,68 @@ function previewLeger(){
   legerCache=data;
   const selKl=document.getElementById('lg-filter-kelas');
   selKl.innerHTML='';
+  data.kelasUrut.forEach(function(k){
+    const opt=document.createElement('option');
+    opt.value=k;opt.textContent='Kelas '+k;
+    selKl.appendChild(opt);
+  });
+  document.getElementById('leger-prev-box').style.display='block';
+  renderLegerTable();
+}
+
+function renderLegerTable(){
+  if(!legerCache)return;
+  const kl=document.getElementById('lg-filter-kelas').value;
+  const sortMode=document.getElementById('lg-sort').value;
+  const list=(legerCache.perKelas[kl]||new Array()).slice();
+  if(sortMode==='rank')list.sort(function(a,b){return a.rank-b.rank || a.name.localeCompare(b.name);});
+  else list.sort(function(a,b){return a.name.localeCompare(b.name);});
+
+  const wrap=document.getElementById('leger-tbl-wrap');
+  wrap.innerHTML='';
+  const tbl=document.createElement('table');tbl.className='leger-tbl';
+  const thead=document.createElement('thead');
+  const trH=document.createElement('tr');
+  const cols=new Array('No','Nama Siswa','Kelas').concat(legerCache.mapelSet).concat(new Array('Jumlah','Rata-Rata','Peringkat'));
+  cols.forEach(function(col,i){
+    const th=document.createElement('th');
+    th.textContent=col;
+    if(i!==1)th.style.textAlign='center';
+    trH.appendChild(th);
+  });
+  thead.appendChild(trH);tbl.appendChild(thead);
+
+  const tbody=document.createElement('tbody');
+  list.forEach(function(s,idx){
+    const tr=document.createElement('tr');
+    const tdNo=document.createElement('td');tdNo.style.textAlign='center';tdNo.textContent=idx+1;tr.appendChild(tdNo);
+    const tdNm=document.createElement('td');const bNm=document.createElement('b');bNm.textContent=s.name;tdNm.appendChild(bNm);tr.appendChild(tdNm);
+    const tdKl=document.createElement('td');tdKl.style.textAlign='center';tdKl.textContent=s.kelas;tr.appendChild(tdKl);
+
+    legerCache.mapelSet.forEach(function(mp){
+      const tdM=document.createElement('td');tdM.style.textAlign='center';
+      tdM.textContent=s.scores[mp]!==undefined?s.scores[mp]:0;
+      tr.appendChild(tdM);
+    });
+
+    const tdTot=document.createElement('td');tdTot.style.cssText='text-align:center;font-weight:700;color:#1e3a8a;background:#f8fafc';tdTot.textContent=s.total;tr.appendChild(tdTot);
+    const tdRt=document.createElement('td');tdRt.style.cssText='text-align:center;font-weight:700;color:#15803d;background:#f0fdf4';tdRt.textContent=s.rata;tr.appendChild(tdRt);
+
+    const tdRk=document.createElement('td');tdRk.style.textAlign='center';
+    if(s.rank<=3){
+      const sp=document.createElement('span');sp.className='badge';
+      sp.style.background=s.rank===1?'#fef08a':(s.rank===2?'#e2e8f0':'#fed7aa');
+      sp.style.color=s.rank===1?'#854d0e':(s.rank===2?'#334155':'#9a3412');
+      sp.textContent=(s.rank===1?'🥇 ':s.rank===2?'🥈 ':'🥉 ')+s.rank;
+      tdRk.appendChild(sp);
+    }else{
+      const bRk=document.createElement('b');bRk.textContent=s.rank;tdRk.appendChild(bRk);
+    }
+    tr.appendChild(tdRk);
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);wrap.appendChild(tbl);
+}
 async function downloadLegerXLSX(hanyaKelasAktif){
   const data=buildLegerData();
   if(!data)return;
@@ -893,7 +935,7 @@ async function downloadLegerXLSX(hanyaKelasAktif){
         .concat(data.mapelSet.map(function(m){return {wch:Math.max(12,m.length+3)};}))
         .concat(new Array({wch:10},{wch:11},{wch:11}));
 
-      const sheetName=('Kelas '+kl).replace(/[\\/?*\[\]:]/g,'_').substring(0,31);
+      const sheetName=('Kelas '+kl).replace(/[\\/?*:]/g,'_').substring(0,31);
       XLSX.utils.book_append_sheet(wb,ws,sheetName);
     });
 
