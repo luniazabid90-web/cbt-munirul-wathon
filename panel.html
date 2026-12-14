@@ -649,7 +649,9 @@ async function togglePkg(id,aktif){
       await arsipDanResetKelas(p,false);
       alert('✓ Sesi "'+p.subject_name+'" selesai! Nilai sudah tersimpan di Arsip.');
     }
-    
+    await muatSemua();
+  }catch(e){alert('Gagal mengubah status: '+e.message);}
+}
 async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
 
 function openEditPkg(id){
@@ -799,6 +801,129 @@ function buildLegerData(){
   pilSesi.forEach(function(sesi){
     if(sesi==='__AKTIF__'){
       const jdlDef=document.getElementById('qr-title').innerText||'Ujian Aktif';
+      stData.forEach(function(s){
+        if(!pilKelas.includes(s.class_name))return;
+        const pkgK=pkgData.find(function(p){return p.is_active&&p.target_class===s.class_name;});
+        const mp=bersihkanNamaMapel(pkgK?pkgK.subject_name:jdlDef);
+        if(!mapelSet.includes(mp))mapelSet.push(mp);
+        records.push({name:s.full_name,kelas:s.class_name,mapel:mp,score:Number(s.score)||0});
+      });
+    }else{
+      arsipList.filter(function(r){return r.exam_title===sesi && pilKelas.includes(r.class_name);}).forEach(function(r){
+        const mp=bersihkanNamaMapel(r.exam_title);
+        if(!mapelSet.includes(mp))mapelSet.push(mp);
+        records.push({name:r.student_name,kelas:r.class_name,mapel:mp,score:Number(r.score)||0});
+      });
+    }
+  });
+
+  if(!records.length){alert('Tidak ada data nilai pada kombinasi mapel & kelas yang dicentang.');return null;}
+
+  const siswaMap={};
+  stData.forEach(function(s){
+    if(pilKelas.includes(s.class_name)){
+      const key=s.class_name+'||'+s.full_name;
+      siswaMap[key]={name:s.full_name,kelas:s.class_name,scores:{}};
+    }
+  });
+  records.forEach(function(r){
+    const key=r.kelas+'||'+r.name;
+    if(!siswaMap[key])siswaMap[key]={name:r.name,kelas:r.kelas,scores:{}};
+    if(siswaMap[key].scores[r.mapel]===undefined || r.score>siswaMap[key].scores[r.mapel]){
+      siswaMap[key].scores[r.mapel]=r.score;
+    }
+  });
+
+  const kelasUrut=pilKelas.slice().sort();
+  const perKelas={};
+  kelasUrut.forEach(function(kl){
+    const listSiswa=Object.values(siswaMap).filter(function(x){return x.kelas===kl;});
+    if(!listSiswa.length)return;
+    listSiswa.forEach(function(s){
+      let tot=0;
+      mapelSet.forEach(function(mp){tot+=(s.scores[mp]||0);});
+      s.total=parseFloat(tot.toFixed(2));
+      s.rata=mapelSet.length?parseFloat((tot/mapelSet.length).toFixed(2)):0;
+    });
+    const sorted=listSiswa.slice().sort(function(a,b){return b.total-a.total;});
+    sorted.forEach(function(s,idx){
+      if(idx>0 && s.total===sorted.at(idx-1).total)s.rank=sorted.at(idx-1).rank;
+      else s.rank=idx+1;
+    });
+    perKelas[kl]=listSiswa;
+  });
+
+  return {mapelSet:mapelSet,kelasUrut:Object.keys(perKelas),perKelas:perKelas};
+}
+
+function previewLeger(){
+  const data=buildLegerData();
+  if(!data)return;
+  legerCache=data;
+  const selKl=document.getElementById('lg-filter-kelas');
+  selKl.innerHTML='';
+  data.kelasUrut.forEach(function(k){
+    const opt=document.createElement('option');
+    opt.value=k;opt.textContent='Kelas '+k;
+    selKl.appendChild(opt);
+  });
+  document.getElementById('leger-prev-box').style.display='block';
+  renderLegerTable();
+}
+
+function renderLegerTable(){
+  if(!legerCache)return;
+  const kl=document.getElementById('lg-filter-kelas').value;
+  const sortMode=document.getElementById('lg-sort').value;
+  const list=(legerCache.perKelas[kl]||new Array()).slice();
+  if(sortMode==='rank')list.sort(function(a,b){return a.rank-b.rank || a.name.localeCompare(b.name);});
+  else list.sort(function(a,b){return a.name.localeCompare(b.name);});
+
+  const wrap=document.getElementById('leger-tbl-wrap');
+  wrap.innerHTML='';
+  const tbl=document.createElement('table');tbl.className='leger-tbl';
+  const thead=document.createElement('thead');
+  const trH=document.createElement('tr');
+  const cols=new Array('No','Nama Siswa','Kelas').concat(legerCache.mapelSet).concat(new Array('Jumlah','Rata-Rata','Peringkat'));
+  cols.forEach(function(col,i){
+    const th=document.createElement('th');
+    th.textContent=col;
+    if(i!==1)th.style.textAlign='center';
+    trH.appendChild(th);
+  });
+  thead.appendChild(trH);tbl.appendChild(thead);
+
+  const tbody=document.createElement('tbody');
+  list.forEach(function(s,idx){
+    const tr=document.createElement('tr');
+    const tdNo=document.createElement('td');tdNo.style.textAlign='center';tdNo.textContent=idx+1;tr.appendChild(tdNo);
+    const tdNm=document.createElement('td');const bNm=document.createElement('b');bNm.textContent=s.name;tdNm.appendChild(bNm);tr.appendChild(tdNm);
+    const tdKl=document.createElement('td');tdKl.style.textAlign='center';tdKl.textContent=s.kelas;tr.appendChild(tdKl);
+
+    legerCache.mapelSet.forEach(function(mp){
+      const tdM=document.createElement('td');tdM.style.textAlign='center';
+      tdM.textContent=s.scores[mp]!==undefined?s.scores[mp]:0;
+      tr.appendChild(tdM);
+    });
+
+    const tdTot=document.createElement('td');tdTot.style.cssText='text-align:center;font-weight:700;color:#1e3a8a;background:#f8fafc';tdTot.textContent=s.total;tr.appendChild(tdTot);
+    const tdRt=document.createElement('td');tdRt.style.cssText='text-align:center;font-weight:700;color:#15803d;background:#f0fdf4';tdRt.textContent=s.rata;tr.appendChild(tdRt);
+
+    const tdRk=document.createElement('td');tdRk.style.textAlign='center';
+    if(s.rank<=3){
+      const sp=document.createElement('span');sp.className='badge';
+      sp.style.background=s.rank===1?'#fef08a':(s.rank===2?'#e2e8f0':'#fed7aa');
+      sp.style.color=s.rank===1?'#854d0e':(s.rank===2?'#334155':'#9a3412');
+      sp.textContent=(s.rank===1?'🥇 ':s.rank===2?'🥈 ':'🥉 ')+s.rank;
+      tdRk.appendChild(sp);
+    }else{
+      const bRk=document.createElement('b');bRk.textContent=s.rank;tdRk.appendChild(bRk);
+    }
+    tr.appendChild(tdRk);
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);wrap.appendChild(tbl);
+}
 async function downloadLegerXLSX(hanyaKelasAktif){
   const data=buildLegerData();
   if(!data)return;
