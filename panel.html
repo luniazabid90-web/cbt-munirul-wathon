@@ -12,8 +12,8 @@
   .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;align-items:end}
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}
   label.lbl{display:block;font-size:12px;font-weight:700;color:#4b5563;margin-bottom:5px;text-transform:uppercase}
-  input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;font-size:14px}
-  input[type=file]{width:100%;padding:9px;border:1px dashed #9ca3af;border-radius:6px;background:#f9fafb;box-sizing:border-box;font-size:13px}
+  input.inp,select.inp{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;font-size:14px}
+  input.finp{width:100%;padding:9px;border:1px dashed #9ca3af;border-radius:6px;background:#f9fafb;box-sizing:border-box;font-size:13px}
   button{padding:10px 16px;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:14px}
   .b-blue{background:#2563eb;color:#fff}.b-purp{background:#7c3aed;color:#fff}.b-grn{background:#16a34a;color:#fff}
   .b-lgt{background:#dbeafe;color:#1d4ed8}.b-org{background:#f97316;color:#fff;padding:6px 12px;font-size:12px}
@@ -43,7 +43,7 @@
     <div style="font-size:40px;margin-bottom:8px">🔐</div>
     <h2 style="margin:0 0 6px;color:#1e3a8a">Login Panel Proktor</h2>
     <p style="margin:0 0 16px;font-size:13px;color:#6b7280">Masukkan PIN Admin untuk mengakses sistem ujian</p>
-    <input type="password" id="inp-admin-pin" placeholder="Masukkan PIN" style="text-align:center;font-size:18px;letter-spacing:3px;font-weight:700;margin-bottom:12px" onkeydown="if(event.key==='Enter')cekPinAdmin()">
+    <input type="password" id="inp-admin-pin" class="inp" placeholder="Masukkan PIN" style="text-align:center;font-size:18px;letter-spacing:3px;font-weight:700;margin-bottom:12px" onkeydown="if(event.key==='Enter')cekPinAdmin()">
     <button type="button" class="b-blue" style="width:100%" onclick="cekPinAdmin()">Masuk ke Panel Admin</button>
   </div>
 </div>
@@ -83,12 +83,12 @@
   <div class="card" style="border-left:4px solid #1e3a8a">
     <h2 style="margin:0 0 12px;font-size:16px;color:#1e3a8a">🏫 Identitas Lembaga / Madrasah & Keamanan Panel</h2>
     <div class="grid4" style="margin-bottom:12px">
-      <div><label class="lbl">Nama Sekolah / Madrasah</label><input type="text" id="set-school" placeholder="Contoh: MTs Munirul Wathon"></div>
-      <div><label class="lbl">Upload Logo Lembaga (Opsional)</label><input type="file" id="set-logo-file" accept="image/*" onchange="previewSchoolLogo(this)"></div>
-      <div><label class="lbl">Judul Umum Ujian</label><input type="text" id="set-title"></div>
+      <div><label class="lbl">Nama Sekolah / Madrasah</label><input type="text" id="set-school" class="inp" placeholder="Contoh: MTs Munirul Wathon"></div>
+      <div><label class="lbl">Upload Logo Lembaga (Opsional)</label><input type="file" id="set-logo-file" class="finp" accept="image/*" onchange="previewSchoolLogo(this)"></div>
+      <div><label class="lbl">Judul Umum Ujian</label><input type="text" id="set-title" class="inp"></div>
       <div><label class="lbl">Token Cadangan & Portal</label><div style="display:flex;gap:6px">
-        <input type="text" id="set-token" style="text-transform:uppercase;font-weight:700">
-        <select id="set-active"><option value="true">Aktif</option><option value="false">Tutup</option></select>
+        <input type="text" id="set-token" class="inp" style="text-transform:uppercase;font-weight:700">
+        <select id="set-active" class="inp"><option value="true">Aktif</option><option value="false">Tutup</option></select>
       </div></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
@@ -96,7 +96,7 @@
         <input type="hidden" id="set-logo-data">
         <input type="hidden" id="set-duration" value="60">
         <span>PIN Login Admin:</span>
-        <input type="text" id="set-admin-pin" placeholder="PIN Admin" style="width:110px;padding:5px 8px;font-size:13px;font-weight:700">
+        <input type="text" id="set-admin-pin" class="inp" placeholder="PIN Admin" style="width:110px;padding:5px 8px;font-size:13px;font-weight:700">
         <button type="button" class="b-lgt" style="padding:5px 8px;font-size:11px" onclick="hapusSchoolLogo()">Hapus Logo</button>
       </div>
       <button type="button" class="b-blue" onclick="saveSettings()">💾 Simpan Identitas & PIN</button>
@@ -110,20 +110,20 @@
     </div>
     <div class="grid4" style="margin-bottom:12px">
       <div><label class="lbl">Mata Pelajaran & Target Kelas</label><div style="display:flex;gap:6px">
-        <input type="text" id="pkg-mapel" placeholder="Contoh: PJOK 7">
-        <select id="pkg-kelas" style="width:125px"><option value="">Semua Kelas</option></select>
+        <input type="text" id="pkg-mapel" class="inp" placeholder="Contoh: PJOK 7">
+        <select id="pkg-kelas" class="inp" style="width:125px"><option value="">Semua Kelas</option></select>
       </div></div>
-      <div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl"></div>
+      <div><label class="lbl">Tanggal Ujian</label><input type="date" id="pkg-tgl" class="inp"></div>
       <div><label class="lbl">Jam Mulai & Selesai</label><div style="display:flex;gap:6px">
-        <input type="time" id="pkg-mulai" value="07:30"><input type="time" id="pkg-selesai" value="09:00"></div></div>
+        <input type="time" id="pkg-mulai" class="inp" value="07:30"><input type="time" id="pkg-selesai" class="inp" value="09:00"></div></div>
       <div><label class="lbl">Token Otomatis & Durasi</label><div style="display:flex;gap:6px">
-        <input type="text" id="pkg-token" readonly style="background:#fef9c3;color:#854d0e;font-weight:700;letter-spacing:1px;text-align:center">
+        <input type="text" id="pkg-token" class="inp" readonly style="background:#fef9c3;color:#854d0e;font-weight:700;letter-spacing:1px;text-align:center">
         <button type="button" class="b-lgt" style="padding:0 10px" title="Acak Token" onclick="genTokenTKA()">🔄</button>
-        <input type="number" id="pkg-dur" value="60" style="width:75px"></div></div>
+        <input type="number" id="pkg-dur" class="inp" value="60" style="width:75px"></div></div>
     </div>
     <div class="grid2">
-      <div><label class="lbl">Berkas Naskah Soal (.pdf / .docx)</label><input type="file" id="f-soal" accept=".docx,.docm,.pdf"></div>
-      <div><label class="lbl">Berkas Kunci Jawaban Excel (.xlsx)</label><input type="file" id="f-kunci" accept=".xlsx,.xls"></div>
+      <div><label class="lbl">Berkas Naskah Soal (.pdf / .docx)</label><input type="file" id="f-soal" class="finp" accept=".docx,.docm,.pdf"></div>
+      <div><label class="lbl">Berkas Kunci Jawaban Excel (.xlsx)</label><input type="file" id="f-kunci" class="finp" accept=".xlsx,.xls"></div>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button type="button" class="b-purp" onclick="processFiles()">🔍 Proses & Pratinjau Soal</button>
@@ -145,7 +145,7 @@
       <p style="margin:3px 0 0;font-size:12px;color:#6b7280">Format Excel (.xlsx / .xls): Kolom A = Nama Lengkap, Kolom B = Kelas.</p></div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <input type="file" id="f-siswa" accept=".xlsx,.xls" style="max-width:320px">
+      <input type="file" id="f-siswa" class="finp" accept=".xlsx,.xls" style="max-width:320px">
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0">
         <input type="checkbox" id="rep-s"> Hapus data siswa lama</label>
       <button type="button" class="b-blue" onclick="uploadSiswa()">⬆ Unggah & Simpan Siswa</button>
@@ -159,8 +159,8 @@
         <p id="live-info" style="margin:3px 0 0;font-size:12px;color:#6b7280">Pembaruan otomatis setiap 5 detik aktif</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <select id="fil-kelas" onchange="renderSiswaTable()" style="width:auto;padding:7px 12px;font-size:13px"><option value="">Semua Kelas</option></select>
-        <select id="fil-status" onchange="renderSiswaTable()" style="width:auto;padding:7px 12px;font-size:13px">
+        <select id="fil-kelas" class="inp" onchange="renderSiswaTable()" style="width:auto;padding:7px 12px;font-size:13px"><option value="">Semua Kelas</option></select>
+        <select id="fil-status" class="inp" onchange="renderSiswaTable()" style="width:auto;padding:7px 12px;font-size:13px">
           <option value="">Semua Status</option>
           <option value="mengerjakan">Sedang Mengerjakan</option>
           <option value="selesai">Sudah Selesai</option>
@@ -199,20 +199,20 @@
   <div class="card" style="max-width:480px;margin:30px auto">
     <h2 style="margin:0 0 12px;font-size:18px;color:#1e3a8a">Pengaturan Kartu Peserta & Kartu Meja</h2>
     <label class="lbl">Jenis Cetakan</label>
-    <select id="k-jenis" style="margin-bottom:10px;font-weight:700;color:#1e3a8a">
+    <select id="k-jenis" class="inp" style="margin-bottom:10px;font-weight:700;color:#1e3a8a">
       <option value="peserta">🪪 Kartu Peserta Ujian (Ada QR Code & Token)</option>
       <option value="meja">🪑 Kartu Nomor Meja (Nomor Besar untuk Tempel Meja)</option>
     </select>
     <label class="lbl">Logo Sekolah / Madrasah (Kosongkan jika pakai Logo Lembaga)</label>
-    <input type="file" id="k-logo" accept="image/*" style="margin-bottom:10px">
+    <input type="file" id="k-logo" class="finp" accept="image/*" style="margin-bottom:10px">
     <label class="lbl">Nama Sekolah / Madrasah</label>
-    <input type="text" id="k-sekolah" value="MTs MUNIRUL WATHON" style="margin-bottom:10px">
+    <input type="text" id="k-sekolah" class="inp" value="MTs MUNIRUL WATHON" style="margin-bottom:10px">
     <label class="lbl">Nama Kegiatan Ujian</label>
-    <input type="text" id="k-kegiatan" value="PENILAIAN AKHIR SEMESTER (PAS)" style="margin-bottom:10px">
+    <input type="text" id="k-kegiatan" class="inp" value="PENILAIAN AKHIR SEMESTER (PAS)" style="margin-bottom:10px">
     <label class="lbl">Tahun Pelajaran</label>
-    <input type="text" id="k-tapel" value="2026 / 2027" style="margin-bottom:10px">
+    <input type="text" id="k-tapel" class="inp" value="2026 / 2027" style="margin-bottom:10px">
     <label class="lbl">Filter Kelas</label>
-    <select id="k-kelas" style="margin-bottom:16px"><option value="">-- Semua Kelas --</option></select>
+    <select id="k-kelas" class="inp" style="margin-bottom:16px"><option value="">-- Semua Kelas --</option></select>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button type="button" class="b-lgt" onclick="document.getElementById('modal-kartu').style.display='none'">Batal</button>
       <button type="button" class="b-grn" onclick="printKartuUjian()">🖨 Buka & Cetak (PDF)</button>
@@ -259,8 +259,8 @@
       <div class="leger-bar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <b style="color:#1e3a8a;font-size:13.5px">📋 Pratinjau Leger Nilai</b>
-          <select id="lg-filter-kelas" onchange="renderLegerTable()" style="width:auto;padding:5px 10px;font-size:12.5px;font-weight:700"></select>
-          <select id="lg-sort" onchange="renderLegerTable()" style="width:auto;padding:5px 10px;font-size:12.5px">
+          <select id="lg-filter-kelas" class="inp" onchange="renderLegerTable()" style="width:auto;padding:5px 10px;font-size:12.5px;font-weight:700"></select>
+          <select id="lg-sort" class="inp" onchange="renderLegerTable()" style="width:auto;padding:5px 10px;font-size:12.5px">
             <option value="rank">🏆 Urutkan: Peringkat Tertinggi</option>
             <option value="name">🔤 Urutkan: Abjad Nama (A-Z)</option>
           </select>
@@ -279,18 +279,18 @@
     <h2 style="margin:0 0 12px;font-size:18px;color:#1d4ed8">✏️ Edit Jadwal Ujian</h2>
     <input type="hidden" id="ed-id">
     <label class="lbl">Mata Pelajaran</label>
-    <input type="text" id="ed-mapel" style="margin-bottom:10px">
+    <input type="text" id="ed-mapel" class="inp" style="margin-bottom:10px">
     <label class="lbl">Target Kelas</label>
-    <select id="ed-kelas" style="margin-bottom:10px"></select>
+    <select id="ed-kelas" class="inp" style="margin-bottom:10px"></select>
     <label class="lbl">Tanggal Ujian</label>
-    <input type="date" id="ed-tgl" style="margin-bottom:10px">
+    <input type="date" id="ed-tgl" class="inp" style="margin-bottom:10px">
     <div class="grid2" style="margin-bottom:10px">
-      <div><label class="lbl">Jam Mulai</label><input type="time" id="ed-mulai"></div>
-      <div><label class="lbl">Jam Selesai</label><input type="time" id="ed-selesai"></div>
+      <div><label class="lbl">Jam Mulai</label><input type="time" id="ed-mulai" class="inp"></div>
+      <div><label class="lbl">Jam Selesai</label><input type="time" id="ed-selesai" class="inp"></div>
     </div>
     <div class="grid2" style="margin-bottom:16px">
-      <div><label class="lbl">Token Ujian</label><input type="text" id="ed-token" style="text-transform:uppercase;font-weight:700"></div>
-      <div><label class="lbl">Durasi (Menit)</label><input type="number" id="ed-dur"></div>
+      <div><label class="lbl">Token Ujian</label><input type="text" id="ed-token" class="inp" style="text-transform:uppercase;font-weight:700"></div>
+      <div><label class="lbl">Durasi (Menit)</label><input type="number" id="ed-dur" class="inp"></div>
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button type="button" class="b-lgt" onclick="document.getElementById('modal-edit-pkg').style.display='none'">Batal</button>
@@ -649,15 +649,36 @@ async function togglePkg(id,aktif){
     await muatSemua();
   }catch(e){alert('Gagal mengubah status: '+e.message);}
 }
-
 async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam_packages?id=eq.'+id,{m:'DELETE'});muatSemua();}}
+
 function openEditPkg(id){
   const p=pkgData.find(function(x){return String(x.id)===String(id);});if(!p)return;
   const kUnik=new Array();stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
   const sel=document.getElementById('ed-kelas');sel.innerHTML='';
   const oAll=document.createElement('option');oAll.value='';oAll.textContent='Semua Kelas';sel.appendChild(oAll);
   kUnik.forEach(function(k){const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o);});
-  document.getElementById('ed-
+  document.getElementById('ed-id').value=p.id;
+  document.getElementById('ed-mapel').value=p.subject_name;
+  document.getElementById('ed-kelas').value=p.target_class||'';
+  document.getElementById('ed-tgl').value=p.exam_date;
+  document.getElementById('ed-mulai').value=p.start_time;
+  document.getElementById('ed-selesai').value=p.end_time;
+  document.getElementById('ed-token').value=p.token;
+  document.getElementById('ed-dur').value=p.duration_minutes;
+  document.getElementById('modal-edit-pkg').style.display='block';
+}
+
+async function saveEditPkg(){
+  const id=document.getElementById('ed-id').value,mp=document.getElementById('ed-mapel').value.trim(),kl=document.getElementById('ed-kelas').value;
+  const tg=document.getElementById('ed-tgl').value,tk=document.getElementById('ed-token').value.trim().toUpperCase();
+  if(!mp||!tg||!tk)return alert('Mata Pelajaran, Tanggal, dan Token tidak boleh kosong!');
+  try{
+    delete doneAutoIds[id];
+    await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{subject_name:mp,target_class:kl,exam_date:tg,start_time:document.getElementById('ed-mulai').value,end_time:document.getElementById('ed-selesai').value,token:tk,duration_minutes:parseInt(document.getElementById('ed-dur').value)||60}});
+    document.getElementById('modal-edit-pkg').style.display='none';alert('✓ Perubahan jadwal berhasil disimpan!');muatSemua();
+  }catch(e){alert('Gagal menyimpan perubahan: '+e.message);}
+}
+
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -680,8 +701,8 @@ async function uploadSiswa(){
     await sb('/students',{m:'POST',b:list});alert('✓ Berhasil mengunggah '+list.length+' data siswa!');fi.value='';muatSemua();
   }catch(e){alert('Gagal unggah siswa: '+e.message);}
 }
-
 function toggleAllChk(sel,state){document.querySelectorAll(sel).forEach(function(c){c.checked=state;});}
+
 async function simpanArsipManual(){
   if(!stData.length)return;
   const jdl=(document.getElementById('qr-title').innerText||'Ujian Sekolah').trim();
@@ -909,7 +930,7 @@ async function downloadLegerXLSX(hanyaKelasAktif){
     const wb=XLSX.utils.book_new();
     const sortMode=document.getElementById('lg-sort')?document.getElementById('lg-sort').value:'name';
     const targetKelasList=hanyaKelasAktif?new Array(document.getElementById('lg-filter-kelas').value):data.kelasUrut;
-    const rxSheet=new RegExp('[\\\\/?*:]+','g');
+    const rxSheet=new RegExp('\\\\|/|[?]|[*]|[:]','g');
     const rxFile=new RegExp('[^a-zA-Z0-9_-]','g');
 
     targetKelasList.forEach(function(kl){
@@ -949,6 +970,7 @@ async function downloadLegerXLSX(hanyaKelasAktif){
 }
 
 function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
+
 function openKartuModal(){
   if(!stData.length)return alert('Data siswa masih kosong!');
   document.getElementById('k-sekolah').value=document.getElementById('set-school').value||'MTs MUNIRUL WATHON';
