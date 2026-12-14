@@ -255,8 +255,8 @@
       </div>
     </div>
 
-    <div id="leger-prev-box" class="leger-box" style="display:none">
-      <div class="leger-bar">
+    <div id="leger-prev-box" style="display:none;margin-top:15px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;overflow:hidden">
+      <div style="background:#f1f5f9;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid #cbd5e1">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <b style="color:#1e3a8a;font-size:13.5px">📋 Pratinjau Leger Nilai</b>
           <select id="lg-filter-kelas" onchange="renderLegerTable()" style="width:auto;padding:5px 10px;font-size:12.5px;font-weight:700"></select>
@@ -270,10 +270,11 @@
           <button type="button" class="b-lgt" style="padding:6px 10px;font-size:12px" onclick="document.getElementById('leger-prev-box').style.display='none'">Sembunyikan</button>
         </div>
       </div>
-      <div id="leger-tbl-wrap" class="leger-scroll"></div>
+      <div id="leger-tbl-wrap" style="max-height:360px;overflow:auto"></div>
     </div>
   </div>
 </div>
+
 <div id="modal-edit-pkg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
   <div class="card" style="max-width:480px;margin:30px auto">
     <h2 style="margin:0 0 12px;font-size:18px;color:#1d4ed8">✏️ Edit Jadwal Ujian</h2>
