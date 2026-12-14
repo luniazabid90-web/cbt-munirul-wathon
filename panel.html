@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Admin Ujian (v26)</title>
+<title>Panel Admin Ujian (v27 - Anti-Bentrok & Leger)</title>
 <style>
   body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
   .container{max-width:1050px;margin:0 auto}
@@ -53,7 +53,7 @@
     <div style="display:flex;align-items:center;gap:12px">
       <img id="hdr-logo" src="" style="width:46px;height:46px;object-fit:contain;display:none;border-radius:6px">
       <div>
-        <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v26)</h1>
+        <h1 id="hdr-school" style="margin:0;font-size:20px;color:#1e3a8a">Panel Kontrol Ujian Sekolah (v27)</h1>
         <p id="status-db" style="margin:3px 0 0;font-size:13px;color:#d97706;font-weight:700">Menghubungkan ke database...</p>
       </div>
     </div>
@@ -134,7 +134,7 @@
   </div>
 
   <div class="card" style="border-left:4px solid #f97316;padding:0;overflow-x:auto">
-    <div style="padding:16px 20px 8px"><h2 style="margin:0;font-size:17px;color:#c2410c">2. Daftar Jadwal Ujian Tersimpan (Auto-Stop, Auto-Arsip & Auto-Reset)</h2></div>
+    <div style="padding:16px 20px 8px"><h2 style="margin:0;font-size:17px;color:#c2410c">2. Daftar Jadwal Ujian Tersimpan (Auto-Stop, Auto-Arsip & Anti-Bentrok)</h2></div>
     <table><thead><tr><th>Tanggal & Jam</th><th>Mata Pelajaran & Kelas</th><th>Token & Durasi</th><th>Jumlah Soal</th><th style="text-align:right">Tindakan</th></tr></thead>
     <tbody id="pkg-table"></tbody></table>
   </div>
@@ -255,8 +255,8 @@
       </div>
     </div>
 
-    <div id="leger-prev-box" style="display:none;margin-top:15px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;overflow:hidden">
-      <div style="background:#f1f5f9;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid #cbd5e1">
+    <div id="leger-prev-box" class="leger-box" style="display:none">
+      <div class="leger-bar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <b style="color:#1e3a8a;font-size:13.5px">📋 Pratinjau Leger Nilai</b>
           <select id="lg-filter-kelas" onchange="renderLegerTable()" style="width:auto;padding:5px 10px;font-size:12.5px;font-weight:700"></select>
@@ -270,11 +270,10 @@
           <button type="button" class="b-lgt" style="padding:6px 10px;font-size:12px" onclick="document.getElementById('leger-prev-box').style.display='none'">Sembunyikan</button>
         </div>
       </div>
-      <div id="leger-tbl-wrap" style="max-height:360px;overflow:auto"></div>
+      <div id="leger-tbl-wrap" class="leger-scroll"></div>
     </div>
   </div>
 </div>
-
 <div id="modal-edit-pkg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;padding:20px;overflow-y:auto">
   <div class="card" style="max-width:480px;margin:30px auto">
     <h2 style="margin:0 0 12px;font-size:18px;color:#1d4ed8">✏️ Edit Jadwal Ujian</h2>
@@ -307,7 +306,7 @@
       <button type="button" class="b-red" onclick="document.getElementById('modal-panduan').style.display='none'">✕ Tutup</button>
     </div>
     <div style="background:#eff6ff;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #2563eb">
-      <b style="color:#1e3a8a">1. Auto-Stop & Auto-Reset Antar Sesi</b><br>Tepat setelah jam selesai jadwal tiba (misal 09:00 WIB), ujian otomatis berhenti, memaksa pengumpulan siswa yang tersisa, mengarsipkan nilai, dan mereset status siswa. Saat jadwal sesi kedua (09:30 WIB) diaktifkan, data siswa otomatis segar untuk sesi baru.
+      <b style="color:#1e3a8a">1. Auto-Stop & Pengaman Anti-Bentrok</b><br>Jika jadwal ujian kedua dipercepat sebelum jam selesai sesi pertama tiba, klik <b>▶ Aktifkan</b> pada jadwal kedua. Sistem otomatis mengarsipkan dan mematikan sesi pertama terlebih dahulu sehingga timer jam selesai sesi pertama tidak akan menghapus nilai sesi kedua.
     </div>
     <div style="background:#f0fdf4;padding:12px;border-radius:8px;margin-bottom:10px;border-left:4px solid #16a34a">
       <b style="color:#15803d">2. Pratinjau & Unduh Leger Nilai Excel (.xlsx)</b><br>Klik <b>📊 Arsip & Leger</b>, centang mata pelajaran dan kelas, lalu klik <b>👁 Tampilkan Pratinjau Leger</b> untuk melihat peringkat langsung di layar. Klik <b>📑 Unduh Leger Excel (.xlsx)</b> untuk menghasilkan file Excel dengan sheet terpisah per kelas.
@@ -441,11 +440,10 @@ async function refreshLive(silent){
     fkEl.value=curFk;
     renderSiswaTable();
     const jam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    document.getElementById('live-info').innerText='Terakhir diperbarui otomatis pukul '+jam+' WIB • Auto-Stop & Reset aktif';
+    document.getElementById('live-info').innerText='Terakhir diperbarui otomatis pukul '+jam+' WIB • Auto-Stop & Anti-Bentrok aktif';
     if(!silent){el.style.color='#16a34a';el.innerText='✓ Terhubung ke Database Supabase';}
   }catch(e){if(!silent){el.style.color='#dc2626';el.innerText='⚠ Gagal: '+e.message;}}
 }
-
 async function muatSemua(){
   try{
     const s=await sb('/exam_settings?id=eq.1&select=*');const d=s.at(0);
@@ -489,6 +487,7 @@ async function muatSemua(){
 }
 muatSemua();
 setInterval(function(){if(document.getElementById('auto-live')&&document.getElementById('auto-live').checked)refreshLive(true);},5000);
+
 function genTokenTKA(){
   const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let res='';
   for(let i=0;i<6;i++)res+=chars.charAt(Math.floor(Math.random()*chars.length));
@@ -598,6 +597,7 @@ async function processFiles(){
     document.getElementById('btn-sched').style.display='inline-block';document.getElementById('btn-save').style.display='inline-block';
   }catch(e){alert('Error baca berkas: '+e.message);}
 }
+
 async function saveSchedule(){
   const mp=document.getElementById('pkg-mapel').value.trim();
   const kl=document.getElementById('pkg-kelas').value;
@@ -614,19 +614,35 @@ async function saveSchedule(){
     genTokenTKA();muatSemua();
   }catch(e){alert('Gagal simpan jadwal: '+e.message);}
 }
+
 async function togglePkg(id,aktif){
   const p=pkgData.find(function(x){return x.id===id;});if(!p)return;
   try{
     if(aktif){
-      delete doneAutoIds[id];
-      const samaKelas=pkgData.filter(function(x){return x.is_active&&x.target_class===p.target_class&&x.id!==id;});
-      for(let i=0;i<samaKelas.length;i++){
-        await sb('/exam_packages?id=eq.'+samaKelas[i].id,{m:'PATCH',b:{is_active:false}});
+      const bentrok=pkgData.filter(function(x){
+        if(!x.is_active || x.id===id)return false;
+        if(!p.target_class || !x.target_class)return true;
+        return x.target_class===p.target_class;
+      });
+
+      if(bentrok.length){
+        const namaBentrok=bentrok.map(function(b){return b.subject_name+(b.target_class?' ('+b.target_class+')':'');}).join(', ');
+        if(!confirm('Ujian "'+namaBentrok+'" masih berstatus AKTIF.\n\nMengaktifkan "'+p.subject_name+'" akan otomatis MENGAKHIRI & MENGARSIPKAN nilai ujian sebelumnya agar tidak bentrok saat jam selesai tiba.\n\nLanjutkan?'))return;
       }
+
+      delete doneAutoIds[id];
+
+      for(let i=0;i<bentrok.length;i++){
+        doneAutoIds[bentrok[i].id]=true;
+        await sb('/exam_packages?id=eq.'+bentrok[i].id,{m:'PATCH',b:{is_active:false}});
+        await arsipDanResetKelas(bentrok[i],true);
+      }
+
       await arsipDanResetKelas(p,true);
+
       await sb('/exam_packages?id=eq.'+id,{m:'PATCH',b:{is_active:true}});
       await sb('/exam_settings?id=eq.1',{m:'PATCH',b:{is_active:true}});
-      alert('✓ Ujian "'+p.subject_name+'" '+(p.target_class?'(Kelas '+p.target_class+') ':'')+'AKTIF dengan Token: '+p.token+' (Data siswa telah disegarkan).');
+      alert('✓ Ujian "'+p.subject_name+'" '+(p.target_class?'(Kelas '+p.target_class+') ':'')+'AKTIF dengan Token: '+p.token+'\n(Ujian sebelumnya telah otomatis diarsipkan & ditutup).');
     }else{
       if(!confirm('Akhiri sesi "'+p.subject_name+'"? Nilai siswa akan OTOMATIS DIARSIPKAN dan akun siswa OTOMATIS DI-RESET ke 0.'))return;
       doneAutoIds[id]=true;
@@ -642,7 +658,10 @@ async function delPkg(id){if(confirm('Hapus jadwal ujian ini?')){await sb('/exam
 function openEditPkg(id){
   const p=pkgData.find(function(x){return String(x.id)===String(id);});if(!p)return;
   const kUnik=[];stData.forEach(function(x){if(!kUnik.includes(x.class_name))kUnik.push(x.class_name);});
-  document.getElementById('ed-kelas').innerHTML='<option value="">Semua Kelas</option>'+kUnik.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
+  const sel=document.getElementById('ed-kelas');sel.innerHTML='';
+  const oAll=document.createElement('option');oAll.value='';oAll.textContent='Semua Kelas';sel.appendChild(oAll);
+  kUnik.forEach(function(k){const o=document.createElement('option');o.value=k;o
+.textContent=k;sel.appendChild(o);});
   document.getElementById('ed-id').value=p.id;document.getElementById('ed-mapel').value=p.subject_name;document.getElementById('ed-kelas').value=p.target_class||'';
   document.getElementById('ed-tgl').value=p.exam_date;document.getElementById('ed-mulai').value=p.start_time;document.getElementById('ed-selesai').value=p.end_time;
   document.getElementById('ed-token').value=p.token;document.getElementById('ed-dur').value=p.duration_minutes;
@@ -658,7 +677,6 @@ async function saveEditPkg(){
     document.getElementById('modal-edit-pkg').style.display='none';alert('✓ Perubahan jadwal berhasil disimpan!');muatSemua();
   }catch(e){alert('Gagal menyimpan perubahan: '+e.message);}
 }
-
 async function uploadQ(){
   if(!qList.length)return;
   try{
@@ -674,7 +692,7 @@ async function uploadSiswa(){
   try{
     if(typeof XLSX==='undefined')await loadLib(JSD+'xlsx@0.18.5/dist/xlsx.full.min.js');
     const wb=XLSX.read(await fi.files.item(0).arrayBuffer(),{type:'array'});
-    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const list=[];
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.at(0)],{header:1});const list=new Array();
     rows.forEach(function(r){if(!r||r.length<2)return;const nm=String(r.at(0)||'').trim(),kl=String(r.at(1)||'').trim();if(!nm||!kl||nm.toLowerCase().includes('nama'))return;list.push({full_name:nm,class_name:kl});});
     if(!list.length)return alert('Data siswa tidak terbaca.');
     if(document.getElementById('rep-s').checked){await sb('/student_answers?question_id=neq.0',{m:'DELETE'});await sb('/students?full_name=neq.',{m:'DELETE'});}
@@ -696,15 +714,15 @@ async function simpanArsipManual(){
 async function openArsipModal(){
   try{
     document.getElementById('leger-prev-box').style.display='none';
-    arsipList=(await sb('/exam_results?select=*&order=id.desc'))||[];
-    const sesiUnik=[];arsipList.forEach(function(r){if(!sesiUnik.includes(r.exam_title))sesiUnik.push(r.exam_title);});
+    arsipList=(await sb('/exam_results?select=*&order=id.desc'))||new Array();
+    const sesiUnik=new Array();arsipList.forEach(function(r){if(!sesiUnik.includes(r.exam_title))sesiUnik.push(r.exam_title);});
     const aktifTitle=document.getElementById('qr-title').innerText||'Ujian Aktif';
     let htmlSesi='<label class="chk-item"><input type="checkbox" class="chk-sesi" value="__AKTIF__"> <b>🟢 [LIVE SAAT INI] '+aktifTitle+'</b></label>';
     htmlSesi+=sesiUnik.length?sesiUnik.map(function(s){
       return '<label class="chk-item"><input type="checkbox" class="chk-sesi" value="'+s.replace(/"/g,'&quot;')+'"> 📁 '+s+'</label>';
     }).join(''):'<div style="padding:8px;color:#6b7280;font-size:12px">Belum ada arsip tersimpan.</div>';
     document.getElementById('ar-sesi-list').innerHTML=htmlSesi;
-    const kUnik=[];
+    const kUnik=new Array();
     stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
     arsipList.forEach(function(r){if(!kUnik.includes(r.class_name))kUnik.push(r.class_name);});
     kUnik.sort();
@@ -721,7 +739,7 @@ async function hapusArsipTerpilih(){
   if(!confirm('Hapus permanen '+pilSesi.length+' arsip ujian yang dicentang?'))return;
   try{
     for(let i=0;i<pilSesi.length;i++){
-      await sb('/exam_results?exam_title=eq.'+encodeURIComponent(pilSesi[i]),{m:'DELETE'});
+      await sb('/exam_results?exam_title=eq.'+encodeURIComponent(pilSesi.at(i)),{m:'DELETE'});
     }
     alert('✓ Arsip terpilih berhasil dihapus!');
     openArsipModal();
@@ -734,7 +752,7 @@ function downloadArsipCSV(){
   if(!pilSesi.length)return alert('Centang minimal 1 Mata Pelajaran / Sesi yang ingin diunduh!');
   if(!pilKelas.length)return alert('Centang minimal 1 Kelas!');
   const sekolah=document.getElementById('set-school').value||'MTs MUNIRUL WATHON';
-  let dataCetak=[];
+  let dataCetak=new Array();
   pilSesi.forEach(function(sesi){
     if(sesi==='__AKTIF__'){
       const jdl=document.getElementById('qr-title').innerText||'Ujian_Aktif';
@@ -756,11 +774,16 @@ function downloadArsipCSV(){
   dataCetak.forEach(function(s,idx){csv+=(idx+1)+',"'+s.student_name+'","'+s.class_name+'","'+s.mapel+'","'+s.exam_status+'",'+s.score+NL;});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Rekap_Nilai_Terpilih.csv';a.click();
 }
+
 function bersihkanNamaMapel(judul){
-  return String(judul||'')
-    .replace(/\s*-\s*\d{2}\/\d{2}\/\d{4}.*$/,'')
-    .replace(/\s*\(Kelas\s+[^)]+\)/i,'')
-    .trim() || 'Mapel';
+  let s=String(judul||'');
+  if(s.includes('|'))s=s.split('|').at(0);
+  s=s.replace(/\s*-\s*\d{2}\/\d{2}\/\d{4}.*$/,'')
+     .replace(/\s*\(\d{2}\/\d{2}\/\d{4}.*\)$/,'');
+  s=s.replace(/\s*\(Kelas\s+[^)]+\)/i,'')
+     .replace(/\s*\(([789]|1[0-2])\)\s*$/,'')
+     .replace(/\s+(7|8|9|10|11|12)[A-Z]?\s*$/i,'');
+  return s.trim() || 'Mapel';
 }
 
 function buildLegerData(){
@@ -769,8 +792,8 @@ function buildLegerData(){
   if(!pilSesi.length){alert('Centang minimal 1 Mata Pelajaran / Sesi yang ingin dimasukkan ke leger!');return null;}
   if(!pilKelas.length){alert('Centang minimal 1 Kelas!');return null;}
 
-  const mapelSet=[];
-  const records=[];
+  const mapelSet=new Array();
+  const records=new Array();
   pilSesi.forEach(function(sesi){
     if(sesi==='__AKTIF__'){
       const jdlDef=document.getElementById('qr-title').innerText||'Ujian Aktif';
@@ -820,7 +843,7 @@ function buildLegerData(){
     });
     const sorted=listSiswa.slice().sort(function(a,b){return b.total-a.total;});
     sorted.forEach(function(s,idx){
-      if(idx>0 && s.total===sorted[idx-1].total)s.rank=sorted[idx-1].rank;
+      if(idx>0 && s.total===sorted.at(idx-1).total)s.rank=sorted.at(idx-1).rank;
       else s.rank=idx+1;
     });
     perKelas[kl]=listSiswa;
@@ -835,68 +858,6 @@ function previewLeger(){
   legerCache=data;
   const selKl=document.getElementById('lg-filter-kelas');
   selKl.innerHTML='';
-  data.kelasUrut.forEach(function(k){
-    const opt=document.createElement('option');
-    opt.value=k;opt.textContent='Kelas '+k;
-    selKl.appendChild(opt);
-  });
-  document.getElementById('leger-prev-box').style.display='block';
-  renderLegerTable();
-}
-
-function renderLegerTable(){
-  if(!legerCache)return;
-  const kl=document.getElementById('lg-filter-kelas').value;
-  const sortMode=document.getElementById('lg-sort').value;
-  const list=(legerCache.perKelas[kl]||[]).slice();
-  if(sortMode==='rank')list.sort(function(a,b){return a.rank-b.rank || a.name.localeCompare(b.name);});
-  else list.sort(function(a,b){return a.name.localeCompare(b.name);});
-
-  const wrap=document.getElementById('leger-tbl-wrap');
-  wrap.innerHTML='';
-  const tbl=document.createElement('table');tbl.className='leger-tbl';
-  const thead=document.createElement('thead');
-  const trH=document.createElement('tr');
-  ['No','Nama Siswa','Kelas'].concat(legerCache.mapelSet).concat(['Jumlah','Rata-Rata','Peringkat']).forEach(function(col,i){
-    const th=document.createElement('th');
-    th.textContent=col;
-    if(i!==1)th.style.textAlign='center';
-    trH.appendChild(th);
-  });
-  thead.appendChild(trH);tbl.appendChild(thead);
-
-  const tbody=document.createElement('tbody');
-  list.forEach(function(s,idx){
-    const tr=document.createElement('tr');
-    const tdNo=document.createElement('td');tdNo.style.textAlign='center';tdNo.textContent=idx+1;tr.appendChild(tdNo);
-    const tdNm=document.createElement('td');const bNm=document.createElement('b');bNm.textContent=s.name;tdNm.appendChild(bNm);tr.appendChild(tdNm);
-    const tdKl=document.createElement('td');tdKl.style.textAlign='center';tdKl.textContent=s.kelas;tr.appendChild(tdKl);
-
-    legerCache.mapelSet.forEach(function(mp){
-      const tdM=document.createElement('td');tdM.style.textAlign='center';
-      tdM.textContent=s.scores[mp]!==undefined?s.scores[mp]:0;
-      tr.appendChild(tdM);
-    });
-
-    const tdTot=document.createElement('td');tdTot.style.cssText='text-align:center;font-weight:700;color:#1e3a8a;background:#f8fafc';tdTot.textContent=s.total;tr.appendChild(tdTot);
-    const tdRt=document.createElement('td');tdRt.style.cssText='text-align:center;font-weight:700;color:#15803d;background:#f0fdf4';tdRt.textContent=s.rata;tr.appendChild(tdRt);
-
-    const tdRk=document.createElement('td');tdRk.style.textAlign='center';
-    if(s.rank<=3){
-      const sp=document.createElement('span');sp.className='badge';
-      sp.style.background=s.rank===1?'#fef08a':(s.rank===2?'#e2e8f0':'#fed7aa');
-      sp.style.color=s.rank===1?'#854d0e':(s.rank===2?'#334155':'#9a3412');
-      sp.textContent=(s.rank===1?'🥇 ':s.rank===2?'🥈 ':'🥉 ')+s.rank;
-      tdRk.appendChild(sp);
-    }else{
-      const bRk=document.createElement('b');bRk.textContent=s.rank;tdRk.appendChild(bRk);
-    }
-    tr.appendChild(tdRk);
-    tbody.appendChild(tr);
-  });
-  tbl.appendChild(tbody);wrap.appendChild(tbl);
-}
-
 async function downloadLegerXLSX(hanyaKelasAktif){
   const data=buildLegerData();
   if(!data)return;
@@ -905,32 +866,32 @@ async function downloadLegerXLSX(hanyaKelasAktif){
     const sekolah=(document.getElementById('set-school').value||'MTs MUNIRUL WATHON').toUpperCase();
     const wb=XLSX.utils.book_new();
     const sortMode=document.getElementById('lg-sort')?document.getElementById('lg-sort').value:'name';
-    const targetKelasList=hanyaKelasAktif?[document.getElementById('lg-filter-kelas').value]:data.kelasUrut;
+    const targetKelasList=hanyaKelasAktif?new Array(document.getElementById('lg-filter-kelas').value):data.kelasUrut;
 
     targetKelasList.forEach(function(kl){
-      const listSiswa=(data.perKelas[kl]||[]).slice();
+      const listSiswa=(data.perKelas[kl]||new Array()).slice();
       if(!listSiswa.length)return;
       if(sortMode==='rank')listSiswa.sort(function(a,b){return a.rank-b.rank || a.name.localeCompare(b.name);});
       else listSiswa.sort(function(a,b){return a.name.localeCompare(b.name);});
 
-      const aoa=[
-        ['LEGER NILAI HASIL UJIAN CBT'],
-        [sekolah],
-        ['KELAS : '+kl],
-        [],
-        ['No','Nama Lengkap','Kelas'].concat(data.mapelSet).concat(['Jumlah','Rata-Rata','Peringkat'])
-      ];
+      const aoa=new Array(
+        new Array('LEGER NILAI HASIL UJIAN CBT'),
+        new Array(sekolah),
+        new Array('KELAS : '+kl),
+        new Array(),
+        new Array('No','Nama Lengkap','Kelas').concat(data.mapelSet).concat(new Array('Jumlah','Rata-Rata','Peringkat'))
+      );
       listSiswa.forEach(function(s,idx){
-        const row=[idx+1,s.name,s.kelas];
+        const row=new Array(idx+1,s.name,s.kelas);
         data.mapelSet.forEach(function(mp){row.push(s.scores[mp]!==undefined?s.scores[mp]:0);});
         row.push(s.total,s.rata,s.rank);
         aoa.push(row);
       });
 
       const ws=XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols']=[{wch:5},{wch:30},{wch:10}]
+      ws['!cols']=new Array({wch:5},{wch:30},{wch:10})
         .concat(data.mapelSet.map(function(m){return {wch:Math.max(12,m.length+3)};}))
-        .concat([{wch:10},{wch:11},{wch:11}]);
+        .concat(new Array({wch:10},{wch:11},{wch:11}));
 
       const sheetName=('Kelas '+kl).replace(/[\\/?*\[\]:]/g,'_').substring(0,31);
       XLSX.utils.book_append_sheet(wb,ws,sheetName);
@@ -938,15 +899,16 @@ async function downloadLegerXLSX(hanyaKelasAktif){
 
     if(!wb.SheetNames.length)return alert('Tidak ada data siswa untuk dibuatkan leger.');
     const tglFile=new Date().toISOString().slice(0,10);
-    const labelFile=targetKelasList.length===1 ? 'Kelas_'+targetKelasList[0].replace(/[^a-zA-Z0-9_-]/g,'_') : 'Semua_Kelas';
+    const labelFile=targetKelasList.length===1 ? 'Kelas_'+targetKelasList.at(0).replace(/[^a-zA-Z0-9_-]/g,'_') : 'Semua_Kelas';
     XLSX.writeFile(wb,'Leger_Nilai_'+labelFile+'_'+tglFile+'.xlsx');
   }catch(e){alert('Gagal membuat leger Excel: '+e.message);}
 }
+
 function readLogo(file){return new Promise(function(ok){if(!file)return ok('');const fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.onerror=function(){ok('');};fr.readAsDataURL(file);});}
 function openKartuModal(){
   if(!stData.length)return alert('Data siswa masih kosong!');
   document.getElementById('k-sekolah').value=document.getElementById('set-school').value||'MTs MUNIRUL WATHON';
-  const kUnik=[];stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
+  const kUnik=new Array();stData.forEach(function(s){if(!kUnik.includes(s.class_name))kUnik.push(s.class_name);});
   const sel=document.getElementById('k-kelas');
   sel.innerHTML='';
   const optAll=document.createElement('option');optAll.value='';optAll.textContent='-- Semua Kelas ('+stData.length+' Siswa) --';sel.appendChild(optAll);
